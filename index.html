@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGPS — Savannah Green Plains Subdivision System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" defer></script>
+<link rel="stylesheet" href="css/styles.css?v=20261105-actions">
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-header">
+      <div class="logo-box"><img src="css/images/sgps-logo.png" alt="SGPS Logo" style="width:100%;height:100%;object-fit:contain"></div>
+      <h2>Savannah Green Plains</h2>
+      <p>Integrated Services & Mapping System</p>
+    </div>
+
+    <div class="auth-main">
+    <!-- Tabs -->
+    <div style="display:flex;border-bottom:1px solid var(--border);">
+      <button class="tab-btn active" id="tab-login-btn"    onclick="switchAuthTab('login')"   style="flex:1">Sign In</button>
+      <button class="tab-btn"        id="tab-register-btn" onclick="switchAuthTab('register')" style="flex:1">Register</button>
+    </div>
+
+    <!-- Login Tab -->
+    <div class="auth-panels">
+    <div class="login-body" id="tab-login">
+      <div class="login-error" id="login-error"></div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>EMAIL</label>
+        <input type="email" id="login-user" placeholder="Enter your email" autocomplete="username" maxlength="150">
+      </div>
+      <div class="form-group" style="margin-bottom:16px">
+        <label>PASSWORD</label>
+
+        <div class="password-field">
+          <input
+            type="password"
+            id="login-pass"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            maxlength="255">
+
+          <button
+            type="button"
+            id="login-password-toggle"
+            class="password-toggle"
+            onclick="toggleLoginPassword(this)">
+            Show
+          </button>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" data-loading-text="⟳ Signing in..." onclick="doLogin()">Sign In</button>
+      <div class="google-login-divider">
+        <span>or</span>
+      </div>
+      <div
+        id="google-signin-button"
+        class="google-signin-wrap">
+      </div>
+      <p class="login-hint login-privacy-link">
+        <a href="#" onclick="openPrivacyNotice(event)">Privacy Notice</a>
+      </p>
+    </div>
+
+    <!-- Register Tab -->
+    <div class="login-body auth-hidden" id="tab-register" aria-hidden="true">
+      <div class="login-error" id="register-error"></div>
+      <div class="login-error" id="register-success" style="background:#f0fdf4;color:#166534;border-left-color:#16a34a"></div>
+      <p class="reg-step-label" id="reg-step-label">Step 1 of 2 · Your account</p>
+      <div class="reg-steps">
+        <div class="reg-step" id="reg-step-1">
+          <div class="form-group reg-f-name">
+            <label>FULL NAME</label>
+            <input type="text" id="reg-name" placeholder="Enter your full name" maxlength="100" autocomplete="name">
+          </div>
+          <div class="form-group reg-f-email">
+            <label>EMAIL</label>
+            <input type="email" id="reg-email" placeholder="Enter your email" maxlength="150" autocomplete="email">
+          </div>
+          <div class="form-group reg-f-pass">
+            <label>PASSWORD</label>
+            <div class="password-field">
+              <input type="password" id="reg-pass" placeholder="Minimum 6 characters" minlength="6" maxlength="255" autocomplete="new-password">
+              <button type="button" class="password-toggle" onclick="togglePasswordField('reg-pass', this)">Show</button>
+            </div>
+          </div>
+          <div class="form-group reg-f-pass2">
+            <label>CONFIRM PASSWORD</label>
+            <div class="password-field">
+              <input type="password" id="reg-pass2" placeholder="Type your password again" maxlength="255" autocomplete="new-password">
+              <button type="button" class="password-toggle" onclick="togglePasswordField('reg-pass2', this)">Show</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary reg-next" onclick="regGoStep(2)">Next</button>
+        </div>
+        <div class="reg-step" id="reg-step-2">
+          <div class="reg-blocklot">
+            <div class="form-group reg-f-block">
+              <label>BLOCK #</label>
+              <input type="text" id="reg-block" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g. 4">
+            </div>
+            <div class="form-group reg-f-lot">
+              <label>LOT #</label>
+              <input type="text" id="reg-lot" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g. 12">
+            </div>
+          </div>
+          <div class="form-group reg-f-contact">
+            <label>CONTACT NUMBER</label>
+            <input type="tel" id="reg-contact" placeholder="e.g. 09171234567" inputmode="tel" maxlength="13" autocomplete="tel" oninput="this.value = this.value.replace(/[^0-9+]/g, '')">
+          </div>
+          <label class="consent-check reg-f-consent" for="reg-consent">
+            <input type="checkbox" id="reg-consent" onchange="syncRegConsent()">
+            <span>I agree to the <a href="#" onclick="openPrivacyNotice(event)">Privacy Notice</a> and the use of my information under the Data Privacy Act (RA 10173).</span>
+          </label>
+          <div class="reg-actions">
+            <button type="button" class="btn btn-outline reg-back" onclick="regGoStep(1)">Back</button>
+            <button class="btn btn-primary reg-submit" id="reg-submit" disabled data-loading-text="⟳ Submitting..." onclick="doRegister()">Submit Registration</button>
+          </div>
+          <p class="login-hint" id="reg-hint">Check the box above to submit.</p>
+        </div>
+      </div>
+    </div>
+    </div><!-- /auth-panels -->
+    </div><!-- /auth-main -->
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <header>
+  <div class="header-brand">
+    <div class="logo-box"><img src="css/images/sgps-logo.png" alt="SGPS Logo" style="width:100%;height:100%;object-fit:contain"></div>
+    <div class="header-title"><h1>Savannah Green Plains Subdivision</h1><p>Integrated Web-Based Services &amp; Mapping System</p></div>
+  </div>
+  <div class="header-actions">
+    <div class="notification-center" onclick="event.stopPropagation()">
+      <button
+        type="button"
+        class="notification-bell"
+        id="notification-bell"
+        aria-label="Open notifications"
+        aria-expanded="false"
+        onclick="toggleNotificationPanel()"
+      >
+        <span class="notification-bell-icon" aria-hidden="true"><i data-icon="bell"></i></span>
+        <span class="notification-badge" id="notification-badge" style="display:none">0</span>
+      </button>
+
+      <div class="notification-panel" id="notification-panel" role="dialog" aria-label="Notifications" style="display:none">
+        <div class="notification-panel-header">
+          <div>
+            <div class="notification-panel-title">Notifications</div>
+            <div class="notification-panel-subtitle" id="notification-summary">You're all caught up.</div>
+          </div>
+          <button type="button" class="notification-mark-all" id="notification-mark-all" onclick="markAllNotificationsRead()">Mark all read</button>
+        </div>
+        <div class="notification-list" id="notification-list">
+          <div class="notification-empty">No notifications yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-user" onclick="showPage('profile')">
+      <div class="avatar" id="header-avatar">—</div>
+      <div class="user-info">
+        <div class="name" id="header-name">—</div>
+        <div class="role" id="header-role">—</div>
+      </div>
+      <button class="logout-btn" data-loading-text="⟳ Signing out..." onclick="event.stopPropagation();doLogout()">Sign Out</button>
+    </div>
+  </div>
+</header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Main</div>
+        <a class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon"><i data-icon="grid"></i></span> Dashboard</a>
+        <a class="nav-item" onclick="showPage('map')"><span class="nav-icon"><i data-icon="map"></i></span> Subdivision Map</a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Services</div>
+        <a class="nav-item" onclick="showPage('services')"><span class="nav-icon"><i data-icon="search"></i></span> Find Services</a>
+        <a class="nav-item" onclick="showPage('businesses')"><span class="nav-icon"><i data-icon="shopping-bag"></i></span> Local Businesses</a>
+        <a class="nav-item" onclick="showPage('messages')"><span class="nav-icon"><i data-icon="message-square"></i></span> Messages <span class="nav-badge" id="msg-badge" style="display:none"></span></a>
+        <a class="nav-item" id="provider-nav" onclick="showPage('myservices')" style="display:none">
+          <span class="nav-icon"><i data-icon="tool"></i></span> My Services
+          <span class="nav-badge" id="provider-badge" style="display:none">0</span>
+        </a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Community</div>
+        <a class="nav-item" onclick="showPage('notices')"><span class="nav-icon"><i data-icon="file-text"></i></span> Notices</a>
+        <a class="nav-item" onclick="showPage('profile')"><span class="nav-icon"><i data-icon="user"></i></span> My Profile</a>
+      </div>
+      <div class="sidebar-section" id="admin-nav" style="display:none">
+        <div class="sidebar-label">Admin</div>
+        <a class="nav-item" onclick="showPage('analytics')"><span class="nav-icon"><i data-icon="bar-chart"></i></span> Analytics</a>
+        <a class="nav-item" onclick="showPage('admin')"><span class="nav-icon"><i data-icon="sliders"></i></span> Admin Panel <span class="nav-badge" id="admin-badge" style="display:none">0</span></a>
+      </div>
+      <div class="sidebar-footer">
+        <span>Savannah Green Plains</span>
+        <span id="sidebar-user-label"></span>
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div style="background:linear-gradient(135deg, var(--green-dark) 0%, var(--green-mid) 100%);
+            border-radius:var(--radius-lg);padding:24px 28px;margin-bottom:24px;
+            display:flex;justify-content:space-between;align-items:center;
+            border-bottom:3px solid var(--gold);position:relative;overflow:hidden;box-shadow:var(--shadow-md);">
+          <div style="position:absolute;inset:0;opacity:.18;
+            background-image:linear-gradient(rgba(255,255,255,.4) 1px,transparent 1px),
+            linear-gradient(90deg,rgba(255,255,255,.4) 1px,transparent 1px);
+            background-size:30px 30px;pointer-events:none"></div>
+          <div style="z-index:1">
+            <div style="font-size:11px;letter-spacing:.12em;color:var(--green-light);font-weight:600;text-transform:uppercase;margin-bottom:6px">Savannah Green Plains Subdivision</div>
+            <h2 id="dash-welcome" style="color:#fff;font-size:22px;font-weight:700;margin:0 0 4px"></h2>
+            <p style="color:var(--green-light);font-size:13px;margin:0" id="topbar-date"></p>
+          </div>
+        <div style="z-index:1;text-align:right">
+      </div>
+    </div>
+        <!-- Summary numbers that matter to whoever is signed in (filled by renderDashboardSummary). -->
+        <div class="stat-row" id="dash-summary">
+          <div class="stat-card" id="dash-sum-1">
+            <span class="stat-icon"></span>
+            <div class="stat-label"></div>
+            <div class="stat-value">—</div>
+            <div class="stat-sub"></div>
+          </div>
+          <div class="stat-card" id="dash-sum-2">
+            <span class="stat-icon"></span>
+            <div class="stat-label"></div>
+            <div class="stat-value">—</div>
+            <div class="stat-sub"></div>
+          </div>
+          <div class="stat-card" id="dash-sum-3">
+            <span class="stat-icon"></span>
+            <div class="stat-label"></div>
+            <div class="stat-value">—</div>
+            <div class="stat-sub"></div>
+          </div>
+          <div class="stat-card" id="dash-sum-4">
+            <span class="stat-icon"></span>
+            <div class="stat-label"></div>
+            <div class="stat-value">—</div>
+            <div class="stat-sub"></div>
+          </div>
+        </div>
+        <div class="three-col">
+          <div>
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">MY SERVICE REQUESTS</span>
+              </div>
+              <div class="panel-body" style="padding:0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Service</th>
+                      <th>Provider</th>
+                      <th>Schedule</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-requests-body">
+                    <tr><td colspan="5" style="text-align:center;color:#999;padding:24px">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">Community Notices</span><button class="btn btn-outline btn-sm" onclick="showPage('notices')">All</button></div>
+              <div class="panel-body" id="dash-notices"></div>
+            </div>
+          </div>
+          <div>
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">Quick Actions</span></div>
+              <div class="panel-body" style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-primary" style="justify-content:flex-start" onclick="showPage('services')"><i data-icon="search"></i> Find a Service Provider</button>
+                <button class="btn btn-outline" style="justify-content:flex-start" onclick="showPage('map')"><i data-icon="map"></i> Open Subdivision Map</button>
+                <button class="btn btn-outline" style="justify-content:flex-start" onclick="openNewMessageModal()"><i data-icon="message-square"></i> Send a Message</button>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">Top Service Categories</span></div>
+              <div class="panel-body" id="dash-categories"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAP -->
+      <div class="page" id="page-map">
+        <div class="page-header">
+          <div>
+            <h2>Subdivision Map</h2>
+            <p>Select two points to find the shortest route within Savannah Green Plains Subdivision.</p>
+          </div>
+        </div>
+
+        <div class="two-col" style="align-items:start">
+          <div>
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title map-panel-title">
+                  Savannah Green Plains Subdivision
+                </span>
+
+                <div class="map-header-actions">
+                  <button class="btn btn-outline btn-sm map-help-btn" onclick="openModal('map-help-modal')" title="How to use the map" aria-label="How to use the map">?</button>
+                  <button class="btn btn-outline btn-sm" onclick="resetMapView()">⌂ Reset View</button>
+                  <button class="btn btn-outline btn-sm" onclick="clearRoute()">✕ Clear</button>
+                </div>
+              </div>
+              <div class="panel-body" style="padding:0">
+                <div style="position:relative">
+
+                    <div id="map-instruction"
+                        style="position:absolute;top:10px;left:50%;transform:translateX(-50%);
+                        z-index:1000;background:var(--green-mid);color:#fff;padding:8px 18px;
+                        border-radius:20px;font-size:12px;font-weight:600;
+                        box-shadow:0 2px 12px rgba(0,0,0,.2);
+                        pointer-events:none;white-space:nowrap">
+                        🟢 Pick a place or click the map to start
+                    </div>
+
+                    <div id="map-load-state"
+                        role="status"
+                        aria-live="polite"
+                        style="position:absolute;inset:0;z-index:999;display:flex;
+                        align-items:center;justify-content:center;background:rgba(255,255,255,.88);
+                        backdrop-filter:blur(2px);padding:24px;text-align:center">
+                      <div style="max-width:360px;background:#fff;border:1px solid var(--border);
+                          border-radius:14px;padding:18px 22px;box-shadow:0 10px 30px rgba(0,0,0,.12)">
+                        <div id="map-load-state-icon" style="font-size:22px;margin-bottom:8px">⟳</div>
+                        <strong id="map-load-state-title" style="display:block;color:var(--green-dark);margin-bottom:5px">
+                          Loading subdivision map...
+                        </strong>
+                        <span id="map-load-state-message" style="font-size:12px;color:var(--mid-gray);line-height:1.5">
+                          Preparing Savannah Green Plains road data.
+                        </span>
+                        <button id="map-load-retry" class="btn btn-outline btn-sm" type="button"
+                          onclick="retryMapLoad()" style="display:none;margin:12px auto 0">
+                          ↻ Try Again
+                        </button>
+                      </div>
+                    </div>
+
+                    <div id="sgps-map"
+                        style="height:450px;width:100%;
+                        border-radius:0 0 var(--radius-md) var(--radius-md)">
+                    </div>
+
+                </div>
+            </div>
+            </div>
+
+              <!-- LEGEND -->
+              <div class="panel map-legend-panel">
+                <div class="panel-header">
+                  <span class="panel-title">Legend</span>
+                </div>
+
+                <div class="panel-body map-legend-body">
+                  <div class="map-legend">
+
+                    <div class="legend-item">
+                      <span class="legend-symbol pin"><img class="route-pin-start" src="https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png" alt=""></span>
+                      <div>
+                        <strong>Start Point</strong>
+                        <small>Your selected starting location</small>
+                      </div>
+                    </div>
+
+                    <div class="legend-item">
+                      <span class="legend-symbol pin"><img class="route-pin-end" src="https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png" alt=""></span>
+                      <div>
+                        <strong>Destination</strong>
+                        <small>Your selected destination</small>
+                      </div>
+                    </div>
+
+                    <div class="legend-item">
+                      <span class="legend-line road"></span>
+                      <div>
+                        <strong>Road Network</strong>
+                        <small>Available subdivision roads</small>
+                      </div>
+                    </div>
+
+                    <div class="legend-item">
+                      <span class="legend-line route"></span>
+                      <div>
+                        <strong>Shortest Route</strong>
+                        <small>Path calculated by Dijkstra</small>
+                      </div>
+                    </div>
+
+                    <div class="legend-item">
+                      <span class="legend-line walk"></span>
+                      <div>
+                        <strong>Walk to the Road</strong>
+                        <small>From a pin to the nearest street</small>
+                      </div>
+                    </div>
+                    <div class="legend-item">
+                      <span class="legend-symbol places">
+                        <span class="place-dot place-dot-gate"><i data-icon="log-in"></i></span>
+                        <span class="place-dot place-dot-facility"><i data-icon="home"></i></span>
+                        <span class="place-tag">B12</span>
+                      </span>
+                      <div>
+                        <strong>Named Places</strong>
+                        <small>Gate, facility or landmark, and block tags. Names show when you zoom in or tap.</small>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+
+          </div>
+          <div>
+            <div>
+
+              <!-- ROUTE FINDER (named destinations) -->
+              <div class="panel route-finder-panel">
+                <div class="panel-header">
+                  <span class="panel-title">Find a Route</span>
+                </div>
+                <div class="panel-body">
+                  <div class="form-group route-finder-field">
+                    <label for="route-from">FROM</label>
+                    <select id="route-from" onchange="onRouteSelectChange('start')" disabled>
+                      <option value="">Loading places...</option>
+                    </select>
+                  </div>
+                  <div class="form-group route-finder-field">
+                    <label for="route-to">TO</label>
+                    <select id="route-to" onchange="onRouteSelectChange('end')" disabled>
+                      <option value="">Loading places...</option>
+                    </select>
+                  </div>
+                  <div class="route-finder-actions">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="swapRoutePoints()">⇅ Swap</button>
+                  </div>
+                  <p class="route-finder-hint">
+                    The route appears as soon as both places are chosen. You can also click the map.
+                    Blocks show block numbers only; homes and owners are never shown.
+                  </p>
+                </div>
+              </div>
+
+              <!-- ROUTE DETAILS -->
+              <div class="panel route-panel">
+
+                <div class="panel-header">
+                  <span class="panel-title">Route Details</span>
+                </div>
+
+                <div class="panel-body">
+
+                  <div id="route-placeholder" class="route-placeholder">
+
+                    <div class="route-placeholder-icon">⌖</div>
+
+                    <div>
+                      <strong>Select two points</strong>
+                      <p>
+                        Choose a starting point and destination on the map
+                        to calculate the shortest route.
+                      </p>
+                    </div>
+
+                  </div>
+
+                  <div id="route-result"></div>
+
+                </div>
+              </div>
+
+
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SERVICES -->
+      <div class="page" id="page-services">
+        <div class="page-header"><div><h2>Find Services</h2><p>Search, filter and sort verified service providers in the subdivision. Switch between cards and a list.</p></div>
+          <button class="btn btn-primary btn-sm" id="list-my-service-btn" onclick="openListMyService()">+ List My Service</button>
+        </div>
+        <div class="service-toolbar">
+
+          <div class="service-search-wrap">
+            <span class="service-search-icon"><i data-icon="search"></i></span>
+
+            <input
+              type="text"
+              id="service-search"
+              placeholder="Search for a service or provider..."
+              oninput="trieSearch(this.value); scheduleServiceSearch(this.value); if(!this.value) renderServices();"
+              onkeydown="if(event.key === 'Enter'){ event.preventDefault(); runServiceSearchNow(); }"
+              onblur="hideTrieSuggestions()"
+              autocomplete="off"
+            >
+
+            <div id="trie-suggestions" class="trie-suggestions"></div>
+          </div>
+
+          <select id="service-cat" onchange="filterServices()">
+            <option value="">All Categories</option>
+          </select>
+
+          <select id="service-avail" onchange="filterServices()">
+            <option value="">Any Availability</option>
+            <option value="Available">Available Now</option>
+            <option value="Busy">Busy</option>
+          </select>
+
+        </div>
+
+
+        <div class="service-sort">
+
+          <span class="service-sort-label">
+            Sort by
+          </span>
+
+          <button
+            class="btn btn-outline btn-sm"
+            id="sort-rating"
+            onclick="sortServices('rating')"
+          >
+            ★ Rating
+          </button>
+
+          <button
+            class="btn btn-outline btn-sm"
+            id="sort-name"
+            onclick="sortServices('name')"
+          >
+            A–Z Name
+          </button>
+
+          <button
+            class="btn btn-outline btn-sm"
+            id="sort-jobs"
+            onclick="sortServices('jobs')"
+          >
+            ✓ Jobs Done
+          </button>
+
+          <!-- Cards / List switch: same providers, same search, filters and sort -->
+          <div class="view-switch" role="group" aria-label="Show providers as">
+            <button type="button" class="view-switch-btn" id="view-cards" aria-pressed="true" onclick="setServiceView('cards')"><i data-icon="grid"></i> Cards</button>
+            <button type="button" class="view-switch-btn" id="view-list" aria-pressed="false" onclick="setServiceView('list')"><i data-icon="list"></i> List</button>
+          </div>
+
+        </div>
+        <div class="profile-grid" id="services-grid"></div>
+      </div>
+
+      <!-- LOCAL BUSINESSES -->
+      <div class="page" id="page-businesses">
+
+        <div class="page-header">
+          <div>
+            <h2>Local Businesses</h2>
+            <p>
+              Discover businesses and shops available
+              within Savannah Green Plains Subdivision.
+            </p>
+          </div>
+
+          <button
+            class="btn btn-primary btn-sm"
+            onclick="openModal('list-business-modal')">
+            + List My Business
+          </button>
+        </div>
+
+
+        <div class="service-toolbar business-toolbar">
+
+          <div class="service-search-wrap">
+
+            <span class="service-search-icon"><i data-icon="search"></i></span>
+
+            <input
+              type="text"
+              id="business-search"
+              placeholder="Search businesses..."
+              oninput="renderBusinesses()"
+              autocomplete="off">
+
+          </div>
+
+
+          <select
+            id="business-category"
+            onchange="renderBusinesses()">
+            <option value="">All Categories</option>
+          </select>
+
+        </div>
+
+
+        <div
+          class="profile-grid"
+          id="businesses-grid">
+
+          <p style="color:#999;padding:20px">
+            No businesses listed yet.
+          </p>
+
+        </div>
+
+      </div>
+
+      <!-- MESSAGES -->
+      <div class="page" id="page-messages">
+        <div class="page-header">
+          <div>
+            <h2>Messages</h2>
+            <p>Communicate directly with residents and service providers.</p>
+          </div>
+          <button
+            class="btn btn-primary btn-sm"
+            onclick="openNewMessageModal()"
+          >
+            + New Message
+          </button>
+        </div>
+        <div class="messages-layout">
+          <!-- INBOX -->
+          <div class="panel messages-inbox">
+
+            <div class="panel-header">
+              <div>
+                <span class="panel-title">Conversations</span>
+                <div class="messages-panel-sub">
+                  Your recent messages
+                </div>
+              </div>
+            </div>
+            <div class="messages-inbox-body">
+              <div class="msg-list" id="inbox-list"></div>
+            </div>
+          </div>
+
+          <!-- CHAT -->
+          <div class="panel messages-chat">
+            <div class="panel-header messages-chat-header">
+              <div>
+                <span
+                  class="panel-title"
+                  id="chat-title"
+                >
+                  Select a conversation
+                </span>
+                <div class="messages-panel-sub">
+                  Direct message
+                </div>
+              </div>
+            </div>
+            <div class="messages-chat-body">
+              <div id="chat-messages">
+                <div class="chat-empty">
+                  <div class="chat-empty-icon"><i data-icon="message-square"></i></div>
+                  <strong>No conversation selected</strong>
+                  <span>
+                    Select a conversation from your inbox to view messages.
+                  </span>
+                </div>
+              </div>
+              <div class="chat-composer">
+                <input
+                  type="text"
+                  id="chat-input"
+                  placeholder="Write a message..."
+                  onkeydown="if(event.key==='Enter')sendMessage()"
+                  disabled
+                >
+                <button
+                  class="btn btn-primary"
+                  id="chat-send-btn"
+                  data-loading-text="⟳ Sending..."
+                  onclick="sendMessage()"
+                  disabled
+                >
+                  Send
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MY SERVICES -->
+      <div class="page" id="page-myservices">
+        <div class="page-header">
+          <div>
+            <h2>My Services</h2>
+            <p id="ms-subtitle">Manage your service listing and incoming requests.</p>
+          </div>
+        </div>
+
+        <!-- Availability: providers only, never needs HOA approval -->
+        <div class="provider-status-card" id="ms-status-card">
+          <div class="provider-status-info">
+            <span class="provider-status-label">MY STATUS</span>
+            <span id="avail-current" class="provider-status-current"></span>
+            <span class="provider-status-help">Tell residents if you can take new jobs. Changing this does not need HOA approval.</span>
+          </div>
+          <div class="provider-status-actions">
+            <button class="avail-btn" data-loading-text="⟳ Updating..." data-val="available" onclick="setAvailability('available')"><span class="avail-dot"></span> Available</button>
+            <button class="avail-btn" data-loading-text="⟳ Updating..." data-val="busy" onclick="setAvailability('busy')"><span class="avail-dot"></span> Busy</button>
+            <button class="avail-btn" data-loading-text="⟳ Updating..." data-val="offline" onclick="setAvailability('offline')"><span class="avail-dot"></span> Offline</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs" id="ms-tabs">
+          <button class="tab-btn active" id="ms-tab-btn-requests" onclick="switchMyServicesTab('requests')">Incoming Requests</button>
+          <button class="tab-btn" id="ms-tab-btn-listing" onclick="switchMyServicesTab('listing')">My Listing</button>
+        </div>
+
+        <!-- Incoming Requests Tab -->
+        <div class="tab-content active" id="ms-tab-requests">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Incoming Service Requests</span>
+              <button class="btn btn-outline btn-sm" onclick="loadIncomingRequests()">↻ Refresh</button>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Resident</th>
+                    <th>Service</th>
+                    <th>Notes</th>
+                    <th>Schedule</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="incoming-requests-body">
+                  <tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- My Listing Tab: your listing first, edit second -->
+        <div class="tab-content" id="ms-tab-listing">
+          <div class="my-listing">
+
+            <!-- Filled by renderMyListing() -->
+            <div id="my-listing-view">
+              <div class="panel"><div class="panel-body"><div class="empty-state empty-state-compact"><div class="empty-state-text">Loading your listing…</div></div></div></div>
+            </div>
+
+            <!-- Edit form (hidden until "Edit listing") -->
+            <div class="panel my-listing-form" id="my-listing-form" hidden>
+              <div class="panel-header">
+                <span class="panel-title" id="my-listing-form-title">Edit Listing</span>
+              </div>
+              <div class="panel-body">
+                <div class="form-group">
+                  <label for="svc-title">SERVICE TITLE</label>
+                  <input type="text" id="svc-title" maxlength="100" placeholder="e.g. Licensed Plumber">
+                </div>
+                <div class="form-group">
+                  <label for="svc-cat">CATEGORY</label>
+                  <select id="svc-cat">
+                    <option value="">Select category...</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="svc-desc">DESCRIPTION</label>
+                  <textarea id="svc-desc" rows="5" placeholder="Describe your service, experience, and what residents can request from you..."></textarea>
+                </div>
+                <div class="form-group road-pin">
+          <label>LOCATION FOR DIRECTIONS <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <div class="road-pin-row">
+            <span class="road-pin-text" id="svc-pin-text">Not set yet. Without a pin, residents won’t see a Directions button.</span>
+            <div class="road-pin-buttons">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openRoadPinPicker('svc')">Set on map</button>
+              <button type="button" class="btn btn-outline btn-sm" id="svc-pin-clear" onclick="clearRoadPin('svc')" hidden>Remove</button>
+            </div>
+          </div>
+          <div class="road-pin-map" id="svc-pin-map" hidden>
+            <div class="road-pin-canvas" id="svc-pin-canvas"></div>
+            <div class="road-pin-tools">
+              <span class="field-help">Tap your street. The pin moves onto the road, so your house is never marked.</span>
+              <div class="road-pin-buttons">
+                <button type="button" class="btn btn-outline btn-sm" onclick="useMyLocationForPin('svc')">Use my location</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="closeRoadPinPicker('svc')">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+                <div class="form-group" id="svc-consent-wrap" hidden>
+                  <label class="consent-check" for="svc-consent">
+                    <input type="checkbox" id="svc-consent">
+                    <span>I agree that my name, service, block and lot, and contact number will be shown to residents in Find Services once approved.</span>
+                  </label>
+                </div>
+                <div class="my-listing-note" id="my-listing-note"></div>
+                <div class="my-listing-actions">
+                  <button class="btn btn-outline" type="button" onclick="cancelEditListing()">Cancel</button>
+                  <button class="btn btn-primary listing-save-btn" data-loading-text="⟳ Saving..." onclick="submitServiceListing()">Save Changes</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+        <!-- NOTICES -->
+        <div class="page" id="page-notices">
+          <div class="page-header"><div><h2>Community Notices</h2><p>Official announcements from SGPS administration and HOA.</p></div>
+            <button class="btn btn-primary btn-sm" id="add-notice-btn" style="display:none" onclick="document.getElementById('ntc-edit-id').value='';document.getElementById('ntc-date').value='';openModal('notice-modal')">+ Post Notice</button>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active" onclick="filterNotices('all',this)">All</button>
+            <button class="tab-btn" onclick="filterNotices('urgent',this)">Urgent</button>
+            <button class="tab-btn" onclick="filterNotices('info',this)">Events</button>
+            <button class="tab-btn" onclick="filterNotices('normal',this)">Maintenance</button>
+          </div>
+          <div id="notices-list"></div>
+        </div>
+
+        <!-- PROFILE -->
+        <div class="page" id="page-profile">
+          <div class="page-header">
+            <div>
+              <h2>My Profile</h2>
+              <p>Manage your resident information and account settings. <a href="#" class="inline-link" onclick="openPrivacyNotice(event)">Privacy Notice</a></p>
+            </div>
+          </div>
+
+          <div id="profile-alert"></div>
+
+          <div class="profile-layout">
+
+            <!-- RESIDENT INFORMATION -->
+            <div class="panel">
+
+              <div class="panel-header">
+                <span class="panel-title" id="profile-info-title">Resident Information</span>
+              </div>
+
+              <div class="panel-body">
+
+                <div class="profile-view">
+                  <div class="profile-big-avatar" id="prof-big-avatar">—</div>
+
+                  <div class="profile-info">
+                    <h3 id="prof-display-name">—</h3>
+                    <div class="sub" id="prof-display-email">—</div>
+                    <div class="loc" id="prof-display-loc">—</div>
+                  </div>
+                </div>
+
+                <div class="form-grid">
+
+                  <div class="form-group">
+                    <label>FIRST NAME</label>
+                    <input type="text" id="prof-first" value="" maxlength="60" autocomplete="given-name">
+                  </div>
+
+                  <div class="form-group">
+                    <label>LAST NAME</label>
+                    <input type="text" id="prof-last" value="" maxlength="60" autocomplete="family-name">
+                  </div>
+
+                  <div class="form-group">
+                    <label>EMAIL</label>
+                    <input type="email" id="prof-email" value="" maxlength="150" autocomplete="email">
+                  </div>
+
+                  <div class="form-group">
+                    <label>CONTACT</label>
+                    <input type="tel" id="prof-contact" placeholder="e.g. 09171234567" inputmode="tel" maxlength="13" autocomplete="tel" oninput="this.value = this.value.replace(/[^0-9+]/g, '')">
+                  </div>
+
+                  <div class="form-group prof-blocklot-input">
+                    <label>BLOCK NO.</label>
+                    <input type="text" id="prof-block" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g. 4">
+                  </div>
+
+                  <div class="form-group prof-blocklot-input">
+                    <label>LOT NO.</label>
+                    <input type="text" id="prof-lot" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g. 12">
+                  </div>
+
+                  <div class="prof-blocklot-help" id="prof-blocklot-help">
+                    <div class="info-summary">
+                      <div><span>Your address</span><b id="prof-blocklot-text"></b></div>
+                    </div>
+                    <div class="field-help">Block and Lot are managed by the HOA. Ask the admin if yours needs changing.</div>
+                  </div>
+
+                </div>
+
+                <div class="flex-end">
+                  <button class="btn btn-primary" data-loading-text="⟳ Saving..." onclick="saveProfile()">
+                    Save Changes
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+
+            <!-- CHANGE PASSWORD -->
+            <div class="panel">
+
+              <div class="panel-body">
+                <div class="form-group" style="margin-bottom:12px">
+                  <label>CURRENT PASSWORD</label>
+
+                  <div class="password-field">
+                    <input
+                      type="password"
+                      id="pw-current"
+                      placeholder="Current password">
+
+                    <button
+                      type="button"
+                      class="password-toggle"
+                      onclick="togglePasswordField('pw-current', this)">
+                      Show
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:12px">
+                  <label>NEW PASSWORD</label>
+
+                  <div class="password-field">
+                    <input
+                      type="password"
+                      id="pw-new"
+                      placeholder="New password (min 6 chars)">
+
+                    <button
+                      type="button"
+                      class="password-toggle"
+                      onclick="togglePasswordField('pw-new', this)">
+                      Show
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:16px">
+                  <label>CONFIRM NEW PASSWORD</label>
+
+                  <div class="password-field">
+                    <input
+                      type="password"
+                      id="pw-confirm"
+                      placeholder="Confirm new password">
+
+                    <button
+                      type="button"
+                      class="password-toggle"
+                      onclick="togglePasswordField('pw-confirm', this)">
+                      Show
+                    </button>
+                  </div>
+                </div>
+
+                <div style="margin-top:18px">
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    style="width:100%"
+                    data-loading-text="⟳ Updating..." onclick="changePassword()">
+                    Update Password
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Delete account (residents and providers; hidden for the HOA admin) -->
+          <div class="panel danger-zone" id="danger-zone">
+            <div class="panel-body danger-zone-body">
+              <div>
+                <strong>Delete my account</strong>
+                <span>Erases your name, email, phone number and block/lot, and removes your service and business listings. Past requests and star ratings stay, marked "Deleted user". This cannot be undone.</span>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" onclick="openDeleteAccount()">Delete account</button>
+            </div>
+          </div>
+        </div>
+
+<!-- ANALYTICS -->
+<div class="page" id="page-analytics">
+  <div class="page-header">
+    <div><h2>Analytics Dashboard</h2><p>Service usage, trends, and community data.</p></div>
+    <button class="btn btn-primary btn-sm" onclick="exportCSV()">↓ Export CSV</button>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="stat-row">
+    <div class="stat-card">
+      <span class="stat-icon"><i data-icon="user"></i></span>
+      <div class="stat-label">Total Users</div>
+      <div class="stat-value" id="an-users">—</div>
+      <div class="stat-sub">Registered accounts</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon"><i data-icon="inbox"></i></span>
+      <div class="stat-label">Service Requests</div>
+      <div class="stat-value" id="an-total">—</div>
+      <div class="stat-sub">All-time</div>
+    </div>
+    <div class="stat-card dark">
+      <span class="stat-icon"><i data-icon="tool"></i></span>
+      <div class="stat-label">Providers Listed</div>
+      <div class="stat-value" id="an-providers">—</div>
+      <div class="stat-sub">Approved listings</div>
+    </div>
+    <div class="stat-card light">
+      <span class="stat-icon"><i data-icon="home"></i></span>
+      <div class="stat-label">Total Lots</div>
+      <div class="stat-value" id="an-lots">—</div>
+      <div class="stat-sub">In the subdivision</div>
+    </div>
+  </div>
+  <!-- Service Performance -->
+  <div class="analytics-section-title">Service Performance</div>
+  <div class="stat-row">
+    <div class="stat-card">
+      <span class="stat-icon"><i data-icon="check-circle"></i></span>
+      <div class="stat-label">Completion Rate</div>
+      <div class="stat-value" id="an-completion">—</div>
+      <div class="stat-sub" id="an-completion-sub">Of closed requests</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon"><i data-icon="x-circle"></i></span>
+      <div class="stat-label">Cancellation Rate</div>
+      <div class="stat-value" id="an-cancellation">—</div>
+      <div class="stat-sub" id="an-cancellation-sub">Of closed requests</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon"><i data-icon="clock"></i></span>
+      <div class="stat-label">Avg. Response Time</div>
+      <div class="stat-value" id="an-response">—</div>
+      <div class="stat-sub" id="an-response-sub">Request to provider reply</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon"><i data-icon="flag"></i></span>
+      <div class="stat-label">Avg. Time to Complete</div>
+      <div class="stat-value" id="an-completion-time">—</div>
+      <div class="stat-sub" id="an-completion-time-sub">Request to job done</div>
+    </div>
+  </div>
+  <div class="two-col" style="margin-bottom:18px">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Request Status</span></div>
+      <div class="panel-body" id="analytics-status-bars"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Top-Rated Providers</span>
+        <span class="text-muted" style="font-size:10.5px">Weighted rating</span>
+      </div>
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table>
+          <thead><tr><th>Provider</th><th>Category</th><th>Rating</th><th>Jobs Done</th></tr></thead>
+          <tbody id="top-providers-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="two-col" style="margin-bottom:18px">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title" id="demand-title">Service Demand vs Supply</span>
+      </div>
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table>
+          <thead><tr><th>Category</th><th>Requests</th><th>Providers</th><th>Per Provider</th><th>Signal</th></tr></thead>
+          <tbody id="demand-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title" id="missed-search-title">Searches With No Results</span>
+      </div>
+      <div class="panel-body" style="padding:0;overflow-x:auto">
+        <table>
+          <thead><tr><th>Search words</th><th>Times</th><th>Last searched</th></tr></thead>
+          <tbody id="missed-search-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <p class="analytics-footnote" id="analytics-footnote"></p>
+
+  <!-- Charts Row -->
+  <div class="analytics-section-title">Activity</div>
+  <div class="two-col" style="margin-bottom:18px">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Requests by Category</span></div>
+      <div class="panel-body" id="analytics-bars"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title" id="monthly-activity-title">Monthly Activity</span></div>
+      <div class="panel-body">
+        <div class="mini-chart" id="monthly-chart"></div>
+        <div class="chart-labels" id="monthly-labels"></div>
+      </div>
+    </div>
+  </div>
+  <!-- Logs Row -->
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Lot Ownership Logs</span></div>
+      <div class="panel-body" style="padding:0">
+        <table>
+          <thead>
+            <tr>
+              <th>Lot</th>
+              <th>Change</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="lots-log-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">New Businesses</span></div>
+      <div class="panel-body" style="padding:0">
+        <table>
+          <thead><tr><th>Business</th><th>Category</th><th>Registered</th><th>Status</th></tr></thead>
+          <tbody id="biz-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+      <!-- ADMIN -->
+      <div class="page" id="page-admin">
+        <div class="page-header"><div><h2>Admin Panel</h2><p>Approve new listings and residents, look after the community, and keep subdivision settings up to date.</p></div><span class="badge badge-red" style="font-size:12px;padding:4px 10px">Admin Only</span></div>
+        <!-- Admin tools grouped by how often they are used (IT expert feedback):
+             Approvals = daily work, Community = checking, Settings = set up once. -->
+        <div class="admin-groups">
+          <button class="admin-group-btn active" data-group="approvals" onclick="showAdminGroup('approvals')">
+            <span class="admin-group-title">Approvals <span class="nav-badge" id="admin-group-badge-approvals" style="display:none">0</span></span>
+            <span class="admin-group-sub">Daily: things waiting for a decision</span>
+          </button>
+          <button class="admin-group-btn" data-group="community" onclick="showAdminGroup('community')">
+            <span class="admin-group-title">Community</span>
+            <span class="admin-group-sub">Residents, service requests, reviews</span>
+          </button>
+          <button class="admin-group-btn" data-group="settings" onclick="showAdminGroup('settings')">
+            <span class="admin-group-title">Settings</span>
+            <span class="admin-group-sub">Set up once: lots, map places, categories</span>
+          </button>
+        </div>
+        <div class="admin-caught-up" id="admin-caught-up" hidden>
+          <i data-icon="check-circle"></i> All caught up: nothing is waiting for approval.
+        </div>
+        <div class="tabs" id="admin-subtabs">
+          <button class="tab-btn active" data-tab="pending" data-group="approvals" onclick="showAdminTab('pending', this)">
+            Service Listings
+            <span class="nav-badge admin-tab-badge" id="admin-tab-badge-services" style="display:none;margin-left:6px;vertical-align:middle">0</span>
+          </button>
+          <button class="tab-btn" data-tab="businesses" data-group="approvals" onclick="showAdminTab('businesses', this)">
+            Business Listings
+            <span class="nav-badge admin-tab-badge" id="admin-tab-badge-businesses" style="display:none;margin-left:6px;vertical-align:middle">0</span>
+          </button>
+          <button class="tab-btn" data-tab="registrations" data-group="approvals" onclick="showAdminTab('registrations', this)">
+            Registrations
+            <span class="nav-badge admin-tab-badge" id="admin-tab-badge-registrations" style="display:none;margin-left:6px;vertical-align:middle">0</span>
+          </button>
+          <button class="tab-btn" data-tab="residents" data-group="community" onclick="showAdminTab('residents', this)" hidden>
+            Residents
+          </button>
+          <button class="tab-btn" data-tab="requests" data-group="community" onclick="showAdminTab('requests', this)" hidden>
+            Service Requests
+            <span class="nav-badge admin-tab-badge" id="admin-tab-badge-requests" style="display:none;margin-left:6px;vertical-align:middle">0</span>
+          </button>
+          <button class="tab-btn" data-tab="reviews" data-group="community" onclick="showAdminTab('reviews', this)" hidden>
+            Reviews
+          </button>
+          <button class="tab-btn" data-tab="lots" data-group="settings" onclick="showAdminTab('lots', this)" hidden>
+            Lot Records
+          </button>
+          <button class="tab-btn" data-tab="places" data-group="settings" onclick="showAdminTab('places', this)" hidden>
+            Map Places
+          </button>
+          <button class="tab-btn" data-tab="categories" data-group="settings" onclick="showAdminTab('categories', this)" hidden>
+            Categories
+          </button>
+        </div>
+        <div id="admin-tab-pending" class="tab-content active">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">
+                Service Listings
+              </span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span
+                  class="text-muted"
+                  id="pending-count">
+                </span>
+                <select
+                  id="admin-service-status-filter"
+                  onchange="renderAdminPending()"
+                  style="font-size:11px;padding:5px 9px">
+                  <option value="all">All</option>
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected / Disabled</option>
+                </select>
+                <button
+                  class="btn btn-outline btn-sm"
+                  onclick="renderAdminPending()">
+                  ↻ Refresh
+                </button>
+              </div>
+            </div>
+            <div
+              class="panel-body"
+              style="padding:0">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Provider</th>
+                    <th>Service</th>
+                    <th>Category</th>
+                    <th>Block/Lot</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="pending-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div
+          class="tab-content"
+          id="admin-tab-businesses">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">
+                Business Listings
+              </span>
+              <div
+                style="display:flex;align-items:center;gap:8px">
+                <span
+                  class="text-muted"
+                  id="business-list-count">
+                </span>
+                <select
+                  id="admin-business-status-filter"
+                  onchange="loadAdminBusinesses()"
+                  style="font-size:11px;padding:5px 9px">
+                  <option value="all">
+                    All
+                  </option>
+                  <option value="pending">
+                    Pending
+                  </option>
+                  <option value="approved">
+                    Approved
+                  </option>
+                  <option value="rejected">
+                    Rejected
+                  </option>
+                </select>
+                <button
+                  class="btn btn-outline btn-sm"
+                  onclick="loadAdminBusinesses()">
+                  ↻ Refresh
+                </button>
+              </div>
+            </div>
+            <div
+              class="panel-body"
+              style="padding:0">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Business</th>
+                    <th>Owner</th>
+                    <th>Category</th>
+                    <th>Block/Lot</th>
+                    <th>Contact</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="business-list-table">
+                  <tr>
+                    <td
+                      colspan="7"
+                      style="text-align:center;color:#999;padding:24px">
+                      Loading...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="admin-tab-registrations">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">PENDING REGISTRATIONS</span>
+              <button class="btn btn-outline btn-sm" onclick="loadPendingRegistrations()">↻ Refresh</button>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Block & Lot</th>
+                    <th>Contact</th>
+                    <th>Registered</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="registrations-table">
+                  <tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="tab-content" id="admin-tab-requests">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">ALL SERVICE REQUESTS</span>
+              <button class="btn btn-outline btn-sm" onclick="loadAdminRequests()">↻ Refresh</button>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Resident</th>
+                    <th>Service</th>
+                    <th>Provider</th>
+                    <th>Schedule</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="requests-table">
+                  <tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div id="admin-tab-residents" class="tab-content">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Resident Accounts</span>
+              <div class="residents-tools">
+                <div class="residents-search">
+                  <span class="residents-search-icon"><i data-icon="search"></i></span>
+                  <input type="search" id="residents-search" placeholder="Search name, email, block/lot or phone…" autocomplete="off" oninput="renderResidents()">
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="loadResidents()">↻ Refresh</button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <table>
+                <thead>
+                  <tr>
+                  <th>Resident</th>
+                  <th>Block/Lot</th>
+                  <th>Contact</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+                </thead>
+                <tbody id="residents-table">
+                  <tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div id="admin-tab-lots" class="tab-content">
+          <div class="panel"><div class="panel-header">
+            <span class="panel-title">Lot Records</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-outline btn-sm" onclick="loadLots()">↻ Refresh</button>
+              <button class="btn btn-outline btn-sm" onclick="openLotImportModal()">⇪ Import CSV</button>
+              <button class="btn btn-primary btn-sm" onclick="openLotModal()">+ Add Lot</button>
+            </div>
+          </div>
+            <div class="panel-body" style="padding:0;overflow-x:auto"><table><thead><tr><th>Lot</th><th>Owner</th><th>Type</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead>
+              <tbody id="lots-table">
+                <tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Loading...</td></tr>
+              </tbody>
+          </table></div></div>
+        </div>
+        <div id="admin-tab-places" class="tab-content">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Map Places</span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-outline btn-sm" onclick="loadAdminMapPlaces()">↻ Refresh</button>
+                <button class="btn btn-primary btn-sm" onclick="openMapPlaceModal()">+ Add Place</button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:12px 16px 0">
+              <p class="admin-help-text">
+                Named places appear in the Find a Route dropdowns and as markers on the Subdivision Map.
+                Add gates, facilities, landmarks, and block labels. Do not add individual homes or owner names.
+                Streets and the clubhouse are read automatically from the OpenStreetMap data.
+              </p>
+            </div>
+            <div class="panel-body" style="padding:0;overflow-x:auto">
+              <table>
+                <thead><tr><th>Name</th><th>Category</th><th>Location</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="map-places-table">
+                  <tr><td colspan="5" class="table-state">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div id="admin-tab-categories" class="tab-content">
+          <p class="admin-help-text" style="margin:0 0 14px">
+            Choose which categories residents can pick for service and business listings.
+            <strong>Hide</strong> stops new listings from using a category; listings that already use it are not affected.
+            A category can be deleted only when no listing uses it. "Other" is always available.
+            Tip: Analytics shows searches that found no provider, a good guide for new categories.
+          </p>
+          <div class="category-admin-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Service Categories</span>
+                <span class="panel-count" id="cat-count-service"></span>
+              </div>
+              <div class="category-add">
+                <input type="text" id="cat-new-service" maxlength="40" placeholder="New service category, e.g. Pet Grooming"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();addCategory('service', this.nextElementSibling)}">
+                <button class="btn btn-primary btn-sm" onclick="addCategory('service', this)">+ Add</button>
+              </div>
+              <div class="panel-body" style="padding:0;overflow-x:auto">
+                <table>
+                  <thead><tr><th>Category</th><th>Listings</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody id="cat-table-service"><tr><td colspan="4" class="table-state">Loading...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Business Categories</span>
+                <span class="panel-count" id="cat-count-business"></span>
+              </div>
+              <div class="category-add">
+                <input type="text" id="cat-new-business" maxlength="40" placeholder="New business category, e.g. Bakery"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();addCategory('business', this.nextElementSibling)}">
+                <button class="btn btn-primary btn-sm" onclick="addCategory('business', this)">+ Add</button>
+              </div>
+              <div class="panel-body" style="padding:0;overflow-x:auto">
+                <table>
+                  <thead><tr><th>Category</th><th>Listings</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody id="cat-table-business"><tr><td colspan="4" class="table-state">Loading...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="admin-tab-reviews" class="tab-content">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Provider Reviews</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <select id="admin-review-filter" onchange="loadAdminReviews()" style="font-size:11px;padding:5px 9px">
+                  <option value="all">All written reviews</option>
+                  <option value="visible">Visible</option>
+                  <option value="hidden">Hidden</option>
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="loadAdminReviews()">↻ Refresh</button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:12px 16px 0">
+              <p class="admin-help-text">
+                Hiding a review removes only its written text from public view. The star rating still counts
+                toward the provider's average, so moderation cannot raise or lower a provider's rating.
+              </p>
+            </div>
+            <div class="panel-body" style="padding:0;overflow-x:auto">
+              <table>
+                <thead><tr><th>Provider</th><th>Reviewer</th><th>Rating</th><th>Review</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="admin-reviews-table">
+                  <tr><td colspan="6" class="table-state">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODALS -->
+ <!-- SERVICE PROVIDER DETAIL MODAL -->
+<div class="modal-overlay" id="modal-provider-detail">
+  <div class="modal modal-pinned-footer" style="width:520px">
+    <div class="modal-header">
+      <span class="modal-title">Service Provider Details</span>
+      <button class="modal-close" onclick="closeModal('modal-provider-detail')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+        <div id="pd-avatar" class="profile-avatar" style="width:60px;height:60px;font-size:22px;font-weight:700;flex-shrink:0"></div>
+        <div>
+          <div id="pd-name" style="font-size:18px;font-weight:700"></div>
+          <div id="pd-title" style="font-size:13px;color:#666;margin-top:2px"></div>
+          <div id="pd-loc" style="font-size:12px;color:var(--mid-gray);margin-top:2px"></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div style="background:var(--off-white);padding:12px;border-radius:var(--radius-sm)">
+          <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em">CATEGORY</div>
+          <div id="pd-category" style="font-size:13px;font-weight:600;margin-top:4px"></div>
+        </div>
+        <div style="background:var(--off-white);padding:12px;border-radius:var(--radius-sm)">
+          <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em">AVAILABILITY</div>
+          <div id="pd-avail" style="font-size:13px;font-weight:600;margin-top:4px"></div>
+        </div>
+        <div style="background:var(--off-white);padding:12px;border-radius:var(--radius-sm)">
+          <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em">RATING</div>
+          <div id="pd-rating" style="font-size:13px;font-weight:600;margin-top:4px"></div>
+        </div>
+        <div style="background:var(--off-white);padding:12px;border-radius:var(--radius-sm)">
+          <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em">JOBS COMPLETED</div>
+          <div id="pd-jobs" style="font-size:13px;font-weight:600;margin-top:4px"></div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em;margin-bottom:6px">DESCRIPTION</div>
+        <div id="pd-desc" style="font-size:13px;color:#444;line-height:1.6;background:var(--off-white);padding:12px;border-radius:var(--radius-sm)">—</div>
+      </div>
+      <div style="margin-bottom:20px">
+        <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em;margin-bottom:6px">CONTACT</div>
+        <div id="pd-contact" style="font-size:13px;font-weight:600"></div>
+      </div>
+
+      <div id="pd-reviews-section" style="margin-bottom:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
+          <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em">REVIEWS</div>
+          <div id="pd-review-summary" style="font-size:11px;color:#777">Loading...</div>
+        </div>
+        <div id="pd-reviews" style="display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;color:#999;padding:10px 0">Loading reviews...</div>
+        </div>
+      </div>
+    </div>
+    <!-- Pinned footer: the actions stay visible while the details and reviews scroll. -->
+    <div class="modal-footer pd-actions">
+      <button class="btn btn-outline" id="pd-msg-btn">Message</button>
+      <button class="btn btn-primary" id="pd-req-btn">Request Service</button>
+      <button class="btn btn-outline" id="pd-rate-btn">★ Rate</button>
+      <button class="btn btn-outline" id="pd-dir-btn" hidden><i data-icon="map-pin"></i> Directions</button>
+    </div>
+  </div>
+</div>
+<!-- Rate -->
+<div class="modal-overlay" id="modal-rate-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Rate Provider</span><button class="modal-close" onclick="closeModal('modal-rate-modal')">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:#64748b;margin-bottom:16px">Share your experience with <strong id="rate-name"></strong>. Each completed service request can have its own review.</p>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>COMPLETED SERVICE</label>
+        <select id="rate-request" onchange="loadRatingForRequest(this.value)">
+          <option value="">Loading completed services...</option>
+        </select>
+        <div id="rate-request-help" class="form-help">Select the completed job you want to review.</div>
+      </div>
+      <div style="margin-bottom:14px"><label style="display:block;margin-bottom:8px;font-size:11px;font-weight:600;letter-spacing:.04em">RATING</label>
+        <div style="display:flex;gap:4px">
+          <button type="button" class="star-btn" data-star="1" onclick="setStar(1)">★</button><button type="button" class="star-btn" data-star="2" onclick="setStar(2)">★</button>
+          <button type="button" class="star-btn" data-star="3" onclick="setStar(3)">★</button><button type="button" class="star-btn" data-star="4" onclick="setStar(4)">★</button>
+          <button type="button" class="star-btn" data-star="5" onclick="setStar(5)">★</button>
+        </div>
+      </div>
+      <div class="form-group"><label>REVIEW</label><textarea id="rate-review" maxlength="1000" placeholder="Describe your experience..." style="min-height:90px"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-rate-modal')">Cancel</button><button class="btn btn-primary" id="rating-submit-btn" data-loading-text="⟳ Submitting..." onclick="submitRating(this)">Submit Review</button></div>
+  </div>
+</div>
+<!-- Request -->
+<div class="modal-overlay" id="modal-request-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Request a Service</span><button class="modal-close" onclick="closeModal('modal-request-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <div class="info-summary">
+            <div><span>Provider</span><b id="req-provider-display"></b></div>
+            <div><span>Service</span><b id="req-type"></b></div>
+            <div><span>Your address</span><b id="req-loc"></b></div>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>PREFERRED DATE AND TIME</label>
+          <div class="req-schedule">
+            <input type="date" id="req-date" aria-label="Preferred date">
+            <input type="time" id="req-time" aria-label="Preferred time" step="900">
+          </div>
+          <div class="field-help">The provider confirms whether they can make it.</div>
+        </div>
+        <div class="form-group full">
+          <label>NOTES (Optional)</label>
+          <textarea id="req-desc" placeholder="Describe what you need..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-request-modal')">Cancel</button><button class="btn btn-primary" data-loading-text="⟳ Submitting..." onclick="submitRequest()">Submit Request</button></div>
+  </div>
+</div>
+
+<!-- Link Google Account -->
+<div class="modal-overlay" id="modal-google-link-modal">
+  <div class="modal">
+
+    <div class="modal-header">
+      <span class="modal-title">
+        Link Google Account
+      </span>
+
+      <button
+        class="modal-close"
+        onclick="closeModal('modal-google-link-modal')">
+        ✕
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <div
+        class="alert alert-info"
+        style="margin-bottom:16px">
+        An SGPS account already uses this Google email.
+        Enter your existing SGPS password to link the accounts.
+      </div>
+
+      <div
+        id="google-link-email"
+        style="font-size:13px;font-weight:600;margin-bottom:14px">
+      </div>
+
+      <div class="form-group">
+        <label>EXISTING SGPS PASSWORD</label>
+
+        <input
+          type="password"
+          id="google-link-password"
+          placeholder="Enter your SGPS password">
+      </div>
+
+      <div
+        id="google-link-error"
+        class="alert alert-danger"
+        style="display:none;margin-top:12px">
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+
+      <button
+        class="btn btn-outline"
+        onclick="closeModal('modal-google-link-modal')">
+        Cancel
+      </button>
+
+      <button
+        class="btn btn-primary"
+        data-loading-text="⟳ Linking..." onclick="linkGoogleAccount()">
+        Link & Sign In
+      </button>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- Complete Google Registration -->
+<div
+  class="modal-overlay"
+  id="modal-google-register-modal">
+
+  <div class="modal">
+
+    <div class="modal-header">
+
+      <span class="modal-title">
+        Complete Registration
+      </span>
+
+      <button
+        class="modal-close"
+        onclick="closeModal('modal-google-register-modal')">
+        ✕
+      </button>
+
+    </div>
+
+
+    <div class="modal-body">
+
+      <div
+        class="alert alert-info"
+        style="margin-bottom:16px">
+
+        Your Google account has been verified.
+        Complete your subdivision information to register with SGPS.
+
+      </div>
+
+
+      <div class="form-group" style="margin-bottom:14px">
+        <div class="info-summary">
+          <div><span>Google account</span><b id="google-reg-email"></b></div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px">
+        <label for="google-reg-name">FULL NAME</label>
+        <input type="text" id="google-reg-name" maxlength="100" autocomplete="name" placeholder="Your full name">
+        <div class="field-help">From your Google account. Please use your real full name so the HOA can verify you.</div>
+      </div>
+
+
+      <div class="form-grid">
+
+        <div class="form-group">
+
+          <label>BLOCK #</label>
+
+          <input
+            type="text"
+            id="google-reg-block" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+            placeholder="e.g. 4">
+
+        </div>
+
+
+        <div class="form-group">
+
+          <label>LOT #</label>
+
+          <input
+            type="text"
+            id="google-reg-lot" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+            placeholder="e.g. 12">
+
+        </div>
+
+
+        <div class="form-group full">
+
+          <label>CONTACT NUMBER</label>
+
+          <input
+            type="tel"
+            id="google-reg-contact"
+            placeholder="e.g. 09171234567"
+            maxlength="13"
+            inputmode="tel"
+            oninput="this.value = this.value.replace(/[^0-9+]/g, '')">
+
+        </div>
+
+      </div>
+
+
+      <label class="consent-check" for="google-reg-consent">
+        <input type="checkbox" id="google-reg-consent">
+        <span>
+          I have read the <a href="#" onclick="openPrivacyNotice(event)">Privacy Notice</a> and agree to the
+          collection and use of my information as described, in line with the Data Privacy Act of 2012 (RA 10173).
+        </span>
+      </label>
+
+      <div
+        id="google-reg-error"
+        class="alert alert-danger"
+        style="display:none;margin-top:14px">
+      </div>
+
+    </div>
+
+
+    <div class="modal-footer">
+
+      <button
+        class="btn btn-outline"
+        onclick="closeModal('modal-google-register-modal')">
+        Cancel
+      </button>
+
+      <button
+        class="btn btn-primary"
+        data-loading-text="⟳ Submitting..." onclick="completeGoogleRegistration()">
+        Submit Registration
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- New Message -->
+<div class="modal-overlay" id="modal-new-message-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">New Message</span><button class="modal-close" onclick="closeModal('modal-new-message-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group recipient-picker" style="margin-bottom:12px">
+        <label for="msg-to-search">TO</label>
+        <input type="hidden" id="msg-to" value="">
+        <div class="recipient-chosen" id="msg-to-chosen" hidden></div>
+        <div class="recipient-search-wrap" id="msg-to-search-wrap">
+          <span class="recipient-search-icon"><i data-icon="search"></i></span>
+          <input type="text" id="msg-to-search" placeholder="Search a name, service or business…" autocomplete="off" oninput="renderRecipientList()" onkeydown="recipientSearchKey(event)">
+        </div>
+        <div class="recipient-list" id="msg-to-list" role="listbox"></div>
+        <div class="recipient-hint" id="msg-to-hint"></div>
+      </div>
+      <div class="form-group"><label>MESSAGE</label><textarea id="msg-body" placeholder="Write your message..." style="min-height:100px"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-new-message-modal')">Cancel</button><button class="btn btn-primary" data-loading-text="⟳ Sending..." onclick="sendNewMessage()">Send</button></div>
+  </div>
+</div>
+<!-- Delete account -->
+<div class="modal-overlay" id="modal-resident-lot-modal">
+  <div class="modal" style="width:440px">
+    <div class="modal-header"><span class="modal-title">Edit Block / Lot</span><button class="modal-close" onclick="closeModal('modal-resident-lot-modal')">✕</button></div>
+    <div class="modal-body">
+      <p class="field-help" style="margin:0 0 12px">
+        For a resident who moved within the subdivision or registered the wrong lot.
+        Verify the new address first. The resident is notified, and their service listing shows the new address.
+        Business listings keep their own address.
+      </p>
+      <div style="font-size:13px;margin-bottom:12px"><strong id="rl-name"></strong><br><span style="color:var(--mid-gray)">Current: <span id="rl-current"></span></span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group"><label for="rl-block">NEW BLOCK</label><input type="text" id="rl-block" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g. 12"></div>
+        <div class="form-group"><label for="rl-lot">NEW LOT</label><input type="text" id="rl-lot" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g. 4"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();saveResidentLot(document.getElementById('rl-save'))}"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-resident-lot-modal')">Cancel</button>
+      <button class="btn btn-primary" id="rl-save" data-loading-text="⟳ Saving..." onclick="saveResidentLot(this)">Save Address</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-delete-account-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Delete My Account</span><button class="modal-close" onclick="closeModal('modal-delete-account-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="alert alert-danger delete-account-warning">
+        <strong>This cannot be undone.</strong>
+        <ul>
+          <li>Your name, email, phone number, block/lot and password are erased.</li>
+          <li>Your service listing and businesses are removed.</li>
+          <li>The text of your reviews is removed. Your star ratings, past requests and messages stay, shown as "Deleted user", so other residents' records don't change.</li>
+          <li>You are signed out and can't sign in again with this account.</li>
+        </ul>
+      </div>
+      <div class="form-group">
+        <label for="delete-account-password">PASSWORD</label>
+        <input type="password" id="delete-account-password" autocomplete="current-password" placeholder="Your password">
+        <div class="field-help">Signed up with Google only? Type <strong>DELETE</strong> instead.</div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-delete-account-modal')">Go Back</button><button class="btn btn-danger" data-loading-text="⟳ Deleting..." onclick="confirmDeleteAccount()">Delete My Account</button></div>
+  </div>
+</div>
+
+<!-- List Service -->
+<div class="modal-overlay" id="modal-list-service-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">List My Service</span><button class="modal-close" onclick="closeModal('modal-list-service-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="alert alert-info" style="margin-bottom:16px">Your listing will be reviewed by the SGPS admin before it appears publicly.</div>
+      <div class="form-grid">
+        <div class="form-group"><label>SERVICE TITLE</label><input type="text" id="ls-title" placeholder="e.g. Professional Plumbing"></div>
+        <div class="form-group"><label>CATEGORY</label><select id="ls-cat"><option value="">Select category...</option></select></div>
+        <div class="form-group full"><label>DESCRIPTION</label><textarea id="ls-desc" placeholder="Describe your service..."></textarea></div>
+        <div class="form-group full road-pin">
+          <label>LOCATION FOR DIRECTIONS <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <div class="road-pin-row">
+            <span class="road-pin-text" id="ls-pin-text">Not set yet. Without a pin, residents won’t see a Directions button.</span>
+            <div class="road-pin-buttons">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openRoadPinPicker('ls')">Set on map</button>
+              <button type="button" class="btn btn-outline btn-sm" id="ls-pin-clear" onclick="clearRoadPin('ls')" hidden>Remove</button>
+            </div>
+          </div>
+          <div class="road-pin-map" id="ls-pin-map" hidden>
+            <div class="road-pin-canvas" id="ls-pin-canvas"></div>
+            <div class="road-pin-tools">
+              <span class="field-help">Tap your street. The pin moves onto the road, so your house is never marked.</span>
+              <div class="road-pin-buttons">
+                <button type="button" class="btn btn-outline btn-sm" onclick="useMyLocationForPin('ls')">Use my location</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="closeRoadPinPicker('ls')">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group"><label>AVAILABILITY</label><select id="ls-avail"><option value="available">Available</option><option value="busy">Busy</option><option value="offline">Offline</option></select></div>
+        <div class="form-group full">
+          <label class="consent-check" for="ls-consent">
+            <input type="checkbox" id="ls-consent">
+            <span>I agree that my name, service, block and lot, and contact number will be shown to residents in Find Services once approved.</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-list-service-modal')">Cancel</button><button class="btn btn-primary" data-loading-text="⟳ Submitting..." onclick="submitListService()">Submit for Review</button></div>
+  </div>
+</div>
+
+<!-- List Business -->
+<div
+  class="modal-overlay"
+  id="modal-list-business-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">
+        List My Business
+      </span>
+      <button
+        class="modal-close"
+        onclick="closeModal('modal-list-business-modal')">
+        ✕
+      </button>
+    </div>
+    <div class="modal-body">
+      <div
+        class="alert alert-info"
+        style="margin-bottom:16px">
+        Your business listing will be reviewed
+        by the SGPS admin before appearing publicly.
+      </div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>BUSINESS NAME</label>
+          <input
+            type="text"
+            id="biz-name"
+            placeholder="e.g. Juan's Sari-Sari Store">
+        </div>
+        <div class="form-group">
+          <label>CATEGORY</label>
+          <select id="biz-category">
+            <option value="">Select category...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>CONTACT NUMBER</label>
+          <input
+            type="tel"
+            id="biz-contact"
+            inputmode="tel"
+            maxlength="13"
+            oninput="this.value = this.value.replace(/[^0-9+]/g, '')"
+            placeholder="e.g. 09123456789">
+        </div>
+        <div class="form-group">
+          <label>BLOCK</label>
+          <input
+            type="text"
+            id="biz-block"
+            placeholder="e.g. Block 4">
+        </div>
+        <div class="form-group">
+          <label>LOT</label>
+          <input
+            type="text"
+            id="biz-lot"
+            placeholder="e.g. Lot 12">
+        </div>
+        <div class="form-group full">
+          <label>OPERATING HOURS</label>
+          <input
+            type="text"
+            id="biz-hours"
+            placeholder="e.g. 7:00 AM - 8:00 PM">
+        </div>
+        <div class="form-group full">
+          <label>DESCRIPTION</label>
+          <textarea
+            id="biz-description"
+            placeholder="Describe your business..."></textarea>
+        </div>
+        <div class="form-group full road-pin">
+          <label>LOCATION FOR DIRECTIONS <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <div class="road-pin-row">
+            <span class="road-pin-text" id="biz-pin-text">Not set yet. Without a pin, residents won’t see a Directions button.</span>
+            <div class="road-pin-buttons">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openRoadPinPicker('biz')">Set on map</button>
+              <button type="button" class="btn btn-outline btn-sm" id="biz-pin-clear" onclick="clearRoadPin('biz')" hidden>Remove</button>
+            </div>
+          </div>
+          <div class="road-pin-map" id="biz-pin-map" hidden>
+            <div class="road-pin-canvas" id="biz-pin-canvas"></div>
+            <div class="road-pin-tools">
+              <span class="field-help">Tap your street. The pin moves onto the road, so your house is never marked.</span>
+              <div class="road-pin-buttons">
+                <button type="button" class="btn btn-outline btn-sm" onclick="useMyLocationForPin('biz')">Use my location</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="closeRoadPinPicker('biz')">Done</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>BUSINESS PERMIT NO. <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <input
+            type="text"
+            id="biz-permit-number"
+            maxlength="60"
+            placeholder="e.g. 2026-BP-01234">
+        </div>
+        <div class="form-group">
+          <label>PERMIT VALID UNTIL <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <input
+            type="date"
+            id="biz-permit-expiry">
+        </div>
+        <div class="form-group full">
+          <div class="field-help">
+            The permit number and expiry date are seen only by the HOA admin, who verifies the permit in person or with the city. They are not shown publicly.
+          </div>
+          <label class="consent-check" for="biz-consent">
+            <input type="checkbox" id="biz-consent">
+            <span>
+              I agree that the business name, category, block and lot, contact number, operating hours, and
+              description will be shown to residents in the Local Businesses directory once approved.
+            </span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button
+        class="btn btn-outline"
+        onclick="closeModal('modal-list-business-modal')">
+        Cancel
+      </button>
+      <button
+        class="btn btn-primary"
+        data-loading-text="⟳ Submitting..." onclick="submitBusiness()">
+        Submit for Review
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Notice (admin) -->
+<div class="modal-overlay" id="modal-notice-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Post Community Notice</span><button class="modal-close" onclick="closeModal('modal-notice-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <input type="hidden" id="ntc-edit-id" value="">
+        <div class="form-group full"><label>TITLE</label><input type="text" id="ntc-title" placeholder="Notice title"></div>
+        <div class="form-group"><label>TYPE</label><select id="ntc-type"><option value="normal">Maintenance</option><option value="urgent">Urgent</option><option value="info">Event</option></select></div>
+        <div class="form-group"><label>EVENT / SCHEDULE DATE <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label><input type="date" id="ntc-date"></div>
+        <div class="form-group full"><label>BODY</label><textarea id="ntc-body" placeholder="Notice content..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-notice-modal')">Cancel</button><button class="btn btn-primary" data-loading-text="⟳ Posting..." onclick="postNotice()">Post Notice</button></div>
+  </div>
+</div>
+<!-- Map Place (admin) -->
+<div class="modal-overlay" id="modal-map-place-modal">
+  <div class="modal" style="width:640px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title" id="map-place-modal-title">Add Map Place</span>
+      <button class="modal-close" onclick="closeModal('modal-map-place-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="map-place-id" value="">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>PLACE NAME</label>
+          <input type="text" id="map-place-name" maxlength="100" placeholder="e.g. Main Gate, Clubhouse, Block 12">
+        </div>
+        <div class="form-group">
+          <label>CATEGORY</label>
+          <select id="map-place-category">
+            <option value="gate">Gate / Entrance</option>
+            <option value="facility">Facility (court, park, chapel)</option>
+            <option value="landmark">Landmark</option>
+            <option value="block">Block label</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>VISIBILITY</label>
+          <select id="map-place-active">
+            <option value="1">Shown on map</option>
+            <option value="0">Hidden</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>LOCATION <span style="font-weight:400;color:var(--mid-gray)">(click the map to place the marker)</span></label>
+          <div id="map-place-picker" class="map-place-picker"></div>
+          <div id="map-place-coords" class="map-place-coords">No location selected yet.</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-map-place-modal')">Cancel</button>
+      <button class="btn btn-primary" data-loading-text="⟳ Saving..." onclick="saveMapPlace()">Save Place</button>
+    </div>
+  </div>
+</div>
+<!-- Hide Review (admin) -->
+<div class="modal-overlay" id="modal-hide-review-modal">
+  <div class="modal" style="width:460px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title">Hide Review Text</span>
+      <button class="modal-close" onclick="closeModal('modal-hide-review-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="hide-review-id" value="">
+      <p style="font-size:12.5px;color:var(--mid-gray);line-height:1.55;margin-bottom:12px">
+        The written text will no longer appear on the provider's profile. The star rating still counts
+        toward the provider's average. The reviewer is notified with the reason you give.
+      </p>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>REASON</label>
+        <select id="hide-review-preset" onchange="updateHideReviewNote()">
+          <option>Offensive or abusive language</option>
+          <option>Shares personal or private information</option>
+          <option>Not about the service</option>
+          <option>Spam or advertising</option>
+          <option>False or misleading</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label id="hide-review-note-label">ADD A NOTE <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+        <textarea id="hide-review-reason" maxlength="200" placeholder="Extra detail for the reviewer"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-hide-review-modal')">Cancel</button>
+      <button class="btn btn-danger" data-loading-text="⟳ Hiding..." onclick="confirmHideReview(this)">Hide Review</button>
+    </div>
+  </div>
+</div>
+<!-- Privacy Notice -->
+<div class="modal-overlay privacy-modal-overlay" id="modal-privacy-modal">
+  <div class="modal" style="width:640px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title">Privacy Notice</span>
+      <button class="modal-close" onclick="closeModal('modal-privacy-modal')">✕</button>
+    </div>
+    <div class="modal-body privacy-notice">
+      <p class="privacy-meta">Version 2026-10-22 · Republic Act No. 10173 (Data Privacy Act of 2012)</p>
+
+      <p>
+        The Savannah Green Plains Subdivision Homeowners Association (HOA) uses this system to manage
+        resident accounts, local services, businesses, announcements, property records, and subdivision
+        navigation. This notice explains what information is collected, why, and your rights.
+      </p>
+
+      <h4>Information we collect</h4>
+      <ul>
+        <li><strong>Account details:</strong> full name, email address, block and lot, and contact number. Passwords are stored only as a secure hash and cannot be read by anyone.</li>
+        <li><strong>Google Sign-In (optional):</strong> your Google name, email address, and account ID.</li>
+        <li><strong>System activity:</strong> service requests, messages, ratings and reviews, notice likes, and in-app notifications.</li>
+        <li><strong>Providers and businesses:</strong> the service or business details you submit, including any permit number, which only the HOA admin can see.</li>
+        <li><strong>Search statistics:</strong> words typed into Find Services that return no results, stored without your name or account.</li>
+      </ul>
+
+      <h4>Why we use it</h4>
+      <ul>
+        <li>To verify that you are a resident of the subdivision before activating your account.</li>
+        <li>To connect residents with service providers and local businesses.</li>
+        <li>To send messages, announcements, and notifications inside the system.</li>
+        <li>To keep HOA property (lot) records and their history.</li>
+        <li>To produce statistics that help the HOA see which services residents need.</li>
+      </ul>
+
+      <h4>Who can see it</h4>
+      <ul>
+        <li><strong>HOA administrators</strong> can see account details to verify residents and manage records.</li>
+        <li><strong>Other residents</strong> can see your name. If you are an approved provider, they can also see your service, block and lot, and contact number. Approved businesses show the details you agreed to list.</li>
+        <li><strong>Messages</strong> are visible only to the sender and the receiver.</li>
+        <li><strong>The map</strong> shows roads, gates, facilities, and block labels only. It never shows homes, lots, or owners.</li>
+      </ul>
+      <p>Your information is not sold and is not shared outside the HOA, except when required by law.</p>
+
+      <h4>How it is protected</h4>
+      <p>
+        Access is limited by user role, passwords are hashed, sessions are protected against forged requests,
+        and suspended accounts lose access immediately.
+      </p>
+
+      <h4>How long it is kept</h4>
+      <p>
+        Account information is kept while your account is active. Property records and their history are kept as
+        part of the HOA's records. You can delete your account yourself in My Profile, or ask the HOA to delete it.
+        Deleting erases your name, email, phone number, block and lot, and listings; past requests and star ratings
+        are kept without your details (shown as "Deleted user") so other residents' records stay correct.
+      </p>
+
+      <h4>Your rights</h4>
+      <p>
+        Under the Data Privacy Act, you have the right to be informed, to access your information, to object,
+        to have it corrected, to have it erased or blocked, to data portability, and to claim damages. You may also
+        file a complaint with the National Privacy Commission (privacy.gov.ph).
+      </p>
+
+      <h4>Contact</h4>
+      <p>For privacy requests or questions, contact the Savannah Green Plains HOA office.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('modal-privacy-modal')">Close</button>
+    </div>
+  </div>
+</div>
+<!-- Lot CSV Import (admin) -->
+<div class="modal-overlay" id="modal-lot-import-modal">
+  <div class="modal" style="width:760px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title">Import Lot Records from CSV</span>
+      <button class="modal-close" onclick="closeModal('modal-lot-import-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info" style="margin-bottom:14px;line-height:1.55">
+        Save the HOA's Excel list as <strong>CSV (Comma delimited)</strong>, then choose it below.
+        Required columns: <strong>block</strong> and <strong>lot</strong>. Optional: owner_name, type
+        (residential, lot_only, commercial), status (occupied, vacant), area_sqm, record_type (current or historical),
+        existing_since (YYYY-MM-DD), and historical_note. Rows default to historical records, since they existed
+        before SGPS. Lots that already exist are skipped, never overwritten.
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <input type="file" id="lot-import-file" accept=".csv,text/csv" onchange="previewLotImport()">
+        <button type="button" class="btn btn-outline btn-sm" onclick="downloadLotImportTemplate()">↓ Download template</button>
+      </div>
+      <div id="lot-import-summary" class="lot-import-summary"></div>
+      <div id="lot-import-preview" class="lot-import-preview"></div>
+      <div id="lot-import-result" class="lot-import-result"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-lot-import-modal')">Close</button>
+      <button class="btn btn-primary" id="lot-import-btn" data-loading-text="⟳ Importing..." onclick="submitLotImport(this)" disabled>Import Rows</button>
+    </div>
+  </div>
+</div>
+<!-- Privacy consent for accounts created before the Privacy Notice -->
+<div class="modal-overlay" id="modal-privacy-consent-modal" data-locked="true">
+  <div class="modal" style="width:500px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title">Updated Privacy Notice</span>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;line-height:1.6;color:var(--dark-gray);margin-bottom:6px">
+        SGPS now follows a Privacy Notice under the Data Privacy Act of 2012 (RA 10173). It explains what
+        information the system keeps, who can see it, and your rights. Please review it to continue.
+      </p>
+      <label class="consent-check" for="privacy-consent-check">
+        <input type="checkbox" id="privacy-consent-check">
+        <span>
+          I have read the <a href="#" onclick="openPrivacyNotice(event)">Privacy Notice</a> and agree to the
+          collection and use of my information as described.
+        </span>
+      </label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="doLogoutNow()">Sign Out</button>
+      <button class="btn btn-primary" data-loading-text="⟳ Saving..." onclick="acceptPrivacyConsent(this)">Accept and Continue</button>
+    </div>
+  </div>
+</div>
+<!-- Map: How to use -->
+<div class="modal-overlay" id="modal-map-help-modal">
+  <div class="modal" style="width:460px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title">How to Use the Map</span>
+      <button class="modal-close" onclick="closeModal('modal-map-help-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="map-help-step"><span>1</span>Pick a starting place under Find a Route, or click the map.</div>
+      <div class="map-help-step"><span>2</span>Pick or click your destination.</div>
+      <div class="map-help-step"><span>3</span>The shortest route appears automatically.</div>
+      <ul class="map-help-tips">
+        <li><strong>Blue pins</strong> are named places. Click one to use it.</li>
+        <li><strong>Green</strong> is your start; <strong>red</strong> is your destination.</li>
+        <li><strong>Swap</strong> reverses the route. <strong>Clear</strong> starts over.</li>
+      </ul>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('modal-map-help-modal')">Got it</button>
+    </div>
+  </div>
+</div>
+<!-- Notification details (for notifications with no page to open) -->
+<div class="modal-overlay" id="modal-notification-detail-modal">
+  <div class="modal" style="width:440px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title" id="notification-detail-title">Notification</span>
+      <button class="modal-close" onclick="closeModal('modal-notification-detail-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="notification-detail-time" id="notification-detail-time"></div>
+      <p class="notification-detail-message" id="notification-detail-message"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('modal-notification-detail-modal')">Close</button>
+    </div>
+  </div>
+</div>
+<!-- Lot (admin) -->
+<div class="modal-overlay" id="modal-lot-modal">
+  <div class="modal" style="width:720px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title" id="lot-modal-title">Add Lot Record</span>
+      <button class="modal-close" onclick="closeModal('modal-lot-modal')">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <input type="hidden" id="lot-id" value="">
+
+      <div class="alert alert-info" style="margin-bottom:16px">
+        Block, Lot, and owner information are maintained by the HOA. Enter the owner's name exactly as it should appear in the property record.
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>BLOCK NO.</label>
+          <input type="text" id="lot-block" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g. 4">
+        </div>
+
+        <div class="form-group">
+          <label>LOT NO.</label>
+          <input type="text" id="lot-num" inputmode="numeric" pattern="[0-9]*" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="e.g. 12">
+        </div>
+
+        <div class="form-group full">
+          <label>RECORD TYPE</label>
+          <select id="lot-origin" onchange="toggleHistoricalLotFields()">
+            <option value="current">New / Current Record</option>
+            <option value="historical">Existing / Historical Record</option>
+          </select>
+          <div style="font-size:11px;color:var(--mid-gray);margin-top:6px;line-height:1.45">
+            Use Existing / Historical for lots that were already part of the subdivision before they were entered into this digital system.
+          </div>
+        </div>
+
+        <div class="form-group full" id="lot-historical-fields" style="display:none">
+          <div class="form-grid" style="margin:0">
+            <div class="form-group">
+              <label>EXISTING SINCE / OCCUPANCY DATE <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+              <input type="date" id="lot-historical-since">
+            </div>
+            <div class="form-group full">
+              <label>HISTORICAL NOTE</label>
+              <textarea id="lot-historical-note" maxlength="2000" placeholder="e.g. Existing occupied property before SGPS digital system implementation. Original HOA record indicates long-term occupancy."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <label>OWNER NAME</label>
+          <input type="text" id="lot-owner" maxlength="150" placeholder="e.g. Juan Dela Cruz (leave blank if unassigned)">
+        </div>
+
+        <div class="form-group">
+          <label>PROPERTY TYPE</label>
+          <select id="lot-type">
+            <option value="residential">Residential</option>
+            <option value="lot_only">Lot Only</option>
+            <option value="commercial">Commercial</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>STATUS</label>
+          <select id="lot-status">
+            <option value="occupied">Occupied</option>
+            <option value="vacant">Vacant</option>
+          </select>
+        </div>
+
+
+        <div class="form-group full">
+          <label>ADMIN NOTES</label>
+          <textarea id="lot-notes" placeholder="Reason for transfer, status update, correction, or other notes..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-lot-modal')">Cancel</button>
+      <button class="btn btn-primary" id="lot-save-btn" data-loading-text="⟳ Saving..." onclick="submitLotChange()">Save Lot</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lot History (admin) -->
+<div class="modal-overlay" id="modal-lot-history-modal">
+  <div class="modal" style="width:760px;max-width:calc(100vw - 24px)">
+    <div class="modal-header">
+      <span class="modal-title" id="lot-history-title">Lot History</span>
+      <button class="modal-close" onclick="closeModal('modal-lot-history-modal')">✕</button>
+    </div>
+    <div class="modal-body" style="padding:16px;max-height:62vh;overflow:auto;background:var(--off-white,#faf9f5)">
+      <div id="lot-history-list" style="display:flex;flex-direction:column;gap:10px">
+        <div class="table-state" style="padding:18px">Loading...</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-lot-history-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div id="confirm-dialog">
+  <div class="confirm-box">
+    <h3 id="confirm-title">Confirm Action</h3>
+    <p id="confirm-msg">Are you sure?</p>
+    <div class="confirm-btns">
+      <button class="btn btn-outline" onclick="closeConfirm()">Go Back</button>
+      <button class="btn btn-danger" id="confirm-ok-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/icons.js?v=20261105-actions"></script>
+<script src="js/algorithms.js?v=20261022-icons"></script>
+<script src="js/map.js?v=20261022-markers"></script>
+<script src="js/admin.js?v=20261105-disable"></script>
+<script src="js/app.js?v=20261105-nopermitphoto"></script>
+
+</body>
+</html>

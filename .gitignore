@@ -1,0 +1,28 @@
+# ── Secrets (never upload) ─────────────────────────────
+config/db_credentials.php
+config/mail.local.php
+.env
+.env.*
+!.env.example
+
+# ── Residents' uploaded files (keep the folder's protection files) ──
+uploads/permits/*
+!uploads/permits/.htaccess
+!uploads/permits/index.html
+
+# ── Composer libraries (restore with: composer install) ──
+vendor/
+
+# ── Database exports and update packages ──────────────
+# The clean install file sgps_db.sql and database/*.sql are kept.
+*.zip
+backup*.sql
+*_backup.sql
+*export*.sql
+
+# ── Windows / editor clutter ──────────────────────────
+desktop.ini
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,15 @@
+Options -Indexes
+
+<IfModule mod_headers.c>
+    Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always unset X-Powered-By
+</IfModule>
+
+# Local secrets, database exports, editor backups and logs must never be served.
+<FilesMatch "(^\.env|\.sql$|\.bak$|\.log$|mail\.local\.php$)">
+    Require all denied
+</FilesMatch>
