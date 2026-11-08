@@ -415,7 +415,7 @@ unset(
 echo json_encode([
   'success' => true,
   'message' =>
-    'Registration submitted for HOA approval.'
+    'Registration submitted. The HOA will review your account. Try signing in again later, or ask the HOA office if it takes a while.'
 ]);
 
 

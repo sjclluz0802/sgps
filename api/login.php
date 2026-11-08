@@ -98,7 +98,7 @@ if($user['status'] === 'pending'){
   http_response_code(403);
   die(json_encode([
     'error' =>
-      'Your account is awaiting admin approval'
+      'Your account is still waiting for HOA approval. Please try again later, or ask the HOA office.'
   ]));
 }
 

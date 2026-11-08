@@ -203,7 +203,7 @@ if($user){
     echo json_encode([
       'success' => false,
       'error' =>
-        'Your account is awaiting HOA admin approval.'
+        'Your account is still waiting for HOA approval. Please try again later, or ask the HOA office.'
     ]);
 
     $conn->close();

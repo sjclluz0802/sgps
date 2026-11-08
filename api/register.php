@@ -105,7 +105,7 @@ if($stmt->execute()){
 
   echo json_encode([
     'success' => true,
-    'message' => 'Registration submitted. Please wait for admin approval before logging in.'
+    'message' => 'Registration submitted. The HOA will review your account. Try signing in again later, or ask the HOA office if it takes a while.'
   ]);
 } else {
   http_response_code(500);

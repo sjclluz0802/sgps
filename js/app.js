@@ -1540,7 +1540,7 @@ async function completeGoogleRegistration(){
       '#16a34a';
 
     loginMessage.textContent =
-      'Registration submitted successfully. Your account is awaiting HOA admin approval.';
+      'Registration submitted. The HOA will review your account. Try signing in again later, or ask the HOA office if it takes a while.';
 
 
   } catch(err){
