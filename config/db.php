@@ -6,6 +6,17 @@ date_default_timezone_set('Asia/Manila');
   Database credentials can be supplied through environment variables in
   production. The XAMPP defaults remain available for local development.
 */
+
+$envFile = dirname(__DIR__) . '/.env';
+if(is_file($envFile)){
+  foreach(file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line){
+    $line = trim($line);
+    if($line === '' || $line[0] === '#' || strpos($line, '=') === false) continue;
+    [$name, $value] = array_map('trim', explode('=', $line, 2));
+    $value = trim($value, "\"'");
+    if(getenv($name) === false){ putenv("$name=$value"); }
+  }
+}
 define('DB_HOST', getenv('SGPS_DB_HOST') ?: 'localhost');
 define('DB_USER', getenv('SGPS_DB_USER') ?: 'root');
 define('DB_PASS', getenv('SGPS_DB_PASS') !== false ? getenv('SGPS_DB_PASS') : '');
