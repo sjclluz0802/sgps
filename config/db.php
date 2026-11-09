@@ -17,14 +17,25 @@ if(is_file($envFile)){
     if(getenv($name) === false){ putenv("$name=$value"); }
   }
 }
-define('DB_HOST', getenv('SGPS_DB_HOST') ?: 'localhost');
-define('DB_USER', getenv('SGPS_DB_USER') ?: 'root');
-define('DB_PASS', getenv('SGPS_DB_PASS') !== false ? getenv('SGPS_DB_PASS') : '');
-define('DB_NAME', getenv('SGPS_DB_NAME') ?: 'sgps_db');
 
-$conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+function sgpsEnv(array $names, $default){
+  foreach($names as $n){
+    $v = getenv($n);
+    if($v !== false && $v !== '') return $v;
+  }
+  return $default;
+}
+define('DB_HOST', sgpsEnv(['SGPS_DB_HOST', 'MYSQLHOST'], 'localhost'));
+define('DB_USER', sgpsEnv(['SGPS_DB_USER', 'MYSQLUSER'], 'root'));
+define('DB_PASS', sgpsEnv(['SGPS_DB_PASS', 'MYSQLPASSWORD'], ''));
+define('DB_NAME', sgpsEnv(['SGPS_DB_NAME', 'MYSQLDATABASE'], 'sgps_db'));
+define('DB_PORT', (int)sgpsEnv(['SGPS_DB_PORT', 'MYSQLPORT'], 3306));
+
+mysqli_report(MYSQLI_REPORT_OFF);
+$conn = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
 
 if ($conn->connect_error) {
+  error_log('SGPS DB connect failed (' . DB_HOST . ':' . DB_PORT . '): ' . $conn->connect_error);
   http_response_code(500);
   die(json_encode([
     'success' => false,
