@@ -1,5 +1,6 @@
 {
     "require": {
+        "ext-mysqli": "*",
         "google/apiclient": "*",
         "phpmailer/phpmailer": "^7.1"
     }
