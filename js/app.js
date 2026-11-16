@@ -4465,15 +4465,6 @@ let myListings = [];
 let maxServices = 5;
 let editingListingId = null;
 
-const LISTING_STATUS = {
-  approved: { cls:'approved', icon:'check-circle', title:'Approved',
-              text:'This service is visible in Find Services.' },
-  pending:  { cls:'pending',  icon:'clock', title:'Waiting for HOA approval',
-              text:'You can still edit the title, category or description while you wait. Editing keeps your place in line.' },
-  rejected: { cls:'rejected', icon:'x-circle', title:'Not approved',
-              text:'The HOA did not approve this service, or it was disabled. Edit it and save to send it for review again.' }
-};
-
 /* Re-reads the role and listings from the server and updates the sidebar and header. */
 async function refreshMyListingStatus(){
   try {
@@ -4536,56 +4527,46 @@ async function loadMyServicesPage(){
   renderMyListing();
 }
 
+/* One compact row per service, so several services fit without much scrolling. */
+const LISTING_BADGE = {
+  approved: { cls:'approved', icon:'check-circle', label:'Approved' },
+  pending:  { cls:'pending',  icon:'clock',        label:'Waiting for HOA' },
+  rejected: { cls:'rejected', icon:'x-circle',     label:'Not approved' }
+};
+
 function myListingCardHTML(L){
-  const st = LISTING_STATUS[L.verification_status] || LISTING_STATUS.pending;
-  const avail = String(L.availability || 'available');
-  const availLabel = {available:'Available', busy:'Busy', offline:'Offline'}[avail] || 'Available';
+  const st = LISTING_BADGE[L.verification_status] || LISTING_BADGE.pending;
   const rating = Number(L.rating) || 0;
   const ratingCount = Number(L.rating_count) || 0;
   const jobs = Number(L.total_jobs) || 0;
-  const stars = '★'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating));
   const id = Number(L.id);
   const editing = editingListingId === id;
+  const hasPin = !!Number(L.map_lat);
+  const note = L.verification_status === 'rejected'
+    ? 'The HOA did not approve this service, or it was disabled. Edit it and save to send it for review again.'
+    : L.verification_status === 'pending'
+      ? 'Not shown to residents yet. You can still edit it while you wait.'
+      : '';
 
   return `
-    <div class="panel my-listing-card" data-listing-id="${id}">
-      <div class="my-listing-status my-listing-status-${st.cls}">
-        <span class="my-listing-status-icon">${icon(st.icon)}</span>
-        <div>
-          <strong>${escapeHTML(st.title)}</strong>
-          <span>${escapeHTML(st.text)}</span>
+    <div class="panel my-listing-card my-listing-row" data-listing-id="${id}">
+      <div class="my-listing-row-main">
+        <div class="my-listing-row-top">
+          <span class="my-listing-row-title">${escapeHTML(L.title || '')}</span>
+          <span class="my-listing-category">${escapeHTML(L.category || 'Other')}</span>
+          <span class="my-listing-badge my-listing-badge-${st.cls}">${icon(st.icon)} ${escapeHTML(st.label)}</span>
         </div>
-      </div>
-
-      <div class="my-listing-preview-label">${L.verification_status === 'approved' ? 'How residents see this service' : 'How this service will look once approved'}</div>
-
-      <div class="my-listing-preview">
-        <div class="my-listing-preview-head">
-          <div class="my-listing-avatar">${escapeHTML(currentUser.initials || '')}</div>
-          <div class="my-listing-who">
-            <div class="my-listing-name">${escapeHTML(currentUser.name || '')}</div>
-            <div class="my-listing-title">${escapeHTML(L.title || '')}</div>
-            <div class="my-listing-loc">${icon('map-pin')} ${escapeHTML(formatBlockLot(currentUser.block, currentUser.lot))}</div>
-          </div>
-          <span class="my-listing-avail my-listing-avail-${escapeHTML(avail)}">${escapeHTML(availLabel)}</span>
-        </div>
-        <span class="my-listing-category">${escapeHTML(L.category || 'Other')}</span>
-        <p class="my-listing-desc">${L.description ? escapeHTML(L.description) : '<em>No description yet.</em>'}</p>
-        <div class="my-listing-stats">
-          <span><span class="my-listing-stars">${stars}</span> ${rating ? rating.toFixed(1) : 'No ratings yet'}${ratingCount ? ` (${ratingCount})` : ''}</span>
+        <div class="my-listing-row-desc">${L.description ? escapeHTML(L.description) : '<em>No description yet.</em>'}</div>
+        <div class="my-listing-row-meta">
+          <span><span class="my-listing-stars">★</span> ${rating ? `${rating.toFixed(1)}${ratingCount ? ` (${ratingCount})` : ''}` : 'No ratings yet'}</span>
           <span>${jobs} job${jobs === 1 ? '' : 's'} completed</span>
+          <span class="my-listing-row-pin ${hasPin ? 'is-set' : 'is-missing'}">${icon('map-pin')} ${hasPin ? 'Location pinned' : 'No location pin – click Edit'}</span>
         </div>
-        <div class="my-listing-pin ${Number(L.map_lat) ? 'is-set' : ''}">
-          ${icon('map-pin')}
-          ${Number(L.map_lat)
-            ? 'Location pinned. Residents can get directions to your street.'
-            : 'No location pin yet. A pin is now required: click Edit to set your street.'}
-        </div>
+        ${note ? `<div class="my-listing-row-note my-listing-row-note-${st.cls}">${escapeHTML(note)}</div>` : ''}
       </div>
-
-      <div class="my-listing-footer">
-        <button class="btn btn-outline btn-sm my-listing-remove" onclick="removeMyListing(${id})">Remove</button>
+      <div class="my-listing-row-actions">
         <button class="btn btn-primary btn-sm my-listing-edit-btn" onclick="editMyListing(${id})" ${editing ? 'hidden' : ''}>${L.verification_status === 'rejected' ? 'Edit and resubmit' : 'Edit'}</button>
+        <button class="btn btn-outline btn-sm my-listing-remove" onclick="removeMyListing(${id})">Remove</button>
       </div>
     </div>`;
 }

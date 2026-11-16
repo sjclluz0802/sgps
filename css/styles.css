@@ -5609,7 +5609,48 @@ tr.empty-row:hover td { background: none !important; }
 .my-listings-head > div { display: flex; flex-direction: column; gap: 2px; }
 .my-listings-head strong { font-size: 15px; color: var(--text); }
 .my-listings-head span { font-size: 12.5px; color: var(--mid-gray); }
-.my-listings-list { display: flex; flex-direction: column; gap: 16px; }
+.my-listings-list { display: flex; flex-direction: column; gap: 10px; }
+.my-listings-list > .panel { margin: 0; }
+
+/* Compact service rows */
+.my-listing-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+}
+.my-listing-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.my-listing-row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.my-listing-row-title { font-weight: 700; font-size: 14.5px; color: var(--text); }
+.my-listing-row .my-listing-category { margin: 0; }
+.my-listing-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.5px; font-weight: 600;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid transparent;
+}
+.my-listing-badge .ico { width: 12px; height: 12px; }
+.my-listing-badge-approved { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
+.my-listing-badge-pending  { color: #92400e; background: #fef3c7; border-color: #fde68a; }
+.my-listing-badge-rejected { color: #b91c1c; background: #fee2e2; border-color: #fecaca; }
+.my-listing-row-desc {
+  font-size: 13px; color: #4b5563;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.my-listing-row-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--mid-gray); }
+.my-listing-row-pin { display: inline-flex; align-items: center; gap: 3px; }
+.my-listing-row-pin .ico { width: 13px; height: 13px; }
+.my-listing-row-pin.is-set { color: #166534; }
+.my-listing-row-pin.is-missing { color: #b45309; font-weight: 600; }
+.my-listing-row-note { font-size: 12px; line-height: 1.45; }
+.my-listing-row-note-pending { color: #92400e; }
+.my-listing-row-note-rejected { color: #b91c1c; }
+.my-listing-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+@media (max-width: 640px) {
+  .my-listing-row { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
+  .my-listing-row-actions { width: 100%; }
+  .my-listing-row-actions .btn { flex: 1; }
+}
 @media (max-width: 640px) {
   .my-listings-head .btn { width: 100%; }
 }
