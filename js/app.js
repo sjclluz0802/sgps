@@ -2328,10 +2328,6 @@ document.getElementById('dash-welcome').textContent = greeting + ', ' + currentU
 updateClock();
   if(clockTimer) clearInterval(clockTimer);
   clockTimer = setInterval(updateClock, 60000);
-  const today = getLocalDateInputValue();
-  ['req-date'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});
-  const reqDate = document.getElementById('req-date');
-  if(reqDate) reqDate.min = today;
   const reqLoc=document.getElementById('req-loc');if(reqLoc)reqLoc.textContent=formatBlockLot(currentUser.block, currentUser.lot);
   loadDashboardStats();
   loadNotifications({silent:true});
@@ -4846,7 +4842,7 @@ async function submitRequest(){
   }
 
   if(!preferred_date){
-    showToast('Please select your preferred date.');
+    showToast('Please pick a date on the calendar.');
     return;
   }
 
@@ -4886,6 +4882,7 @@ async function submitRequest(){
       showToast(
         data.error || UI_MESSAGES.generic
       );
+      refreshRequestCalendar();
       return;
     }
 
@@ -6013,23 +6010,21 @@ function switchMyServicesTab(tab){
   document.getElementById('ms-tab-' + tab).classList.add('active');
   document.getElementById('ms-tab-btn-' + tab).classList.add('active');
   if(tab === 'requests') loadIncomingRequests();
+  if(tab === 'schedule') loadMySchedule();
 }
 
 function openRequestFor(user_id, provider_name, service_title, service_id = 0){
   document.getElementById('req-provider-display').textContent = provider_name;
   document.getElementById('req-type').textContent        = service_title;
   document.getElementById('req-loc').textContent         = formatBlockLot(currentUser.block, currentUser.lot);
-  /* Start fresh each time; past dates can't be picked. */
-  const today = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  const dateInput = document.getElementById('req-date');
-  dateInput.min = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-  dateInput.value = '';
-  document.getElementById('req-time').value = '';
-  openModal('request-modal');
+  document.getElementById('req-desc').value = '';
   // Store provider and service ids for submission (a provider can list several services)
   document.getElementById('req-provider-display').dataset.providerId = user_id;
   document.getElementById('req-provider-display').dataset.serviceId = Number(service_id) || 0;
+  openModal('request-modal');
+  /* The calendar shows only the provider's free days and times (js/schedule.js);
+     past days and, for today, times that have passed cannot be picked. */
+  loadRequestCalendar(user_id);
 }
 
 async function setAvailability(status){
@@ -6176,6 +6171,7 @@ function openProviderDetail(p){
 
   openModal('provider-detail');
   loadProviderReviews(Number(p.user_id), Number(p.id));
+  loadProviderScheduleSection(Number(p.user_id));
 }
 
 /* ── PHONE TABLES ─────────────────────────────────────────────────────────

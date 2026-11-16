@@ -104,6 +104,14 @@ if($provider['availability'] === 'offline'){
   exit;
 }
 
+/* The provider's schedule: working day, working hours, not already booked. */
+require_once __DIR__ . '/../config/schedule.php';
+$slotProblem = sgpsCheckScheduleSlot($conn, $provider_id, $preferred_date, $preferred_time);
+if($slotProblem !== null){
+  http_response_code(400);
+  echo json_encode(['success' => false, 'error' => $slotProblem]);
+  exit;
+}
 $service_type = $provider['title'];
 $service_id = (int)$provider['service_id'];
 $stmt = $conn->prepare('INSERT INTO service_requests (requester_id, provider_id, service_id, service_type, preferred_date, preferred_time, notes, status) VALUES (?, ?, ?, ?, ?, ?, ?, "pending")');

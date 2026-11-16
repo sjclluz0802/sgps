@@ -10,7 +10,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" defer></script>
-<link rel="stylesheet" href="css/styles.css?v=20261117-compact">
+<link rel="stylesheet" href="css/styles.css?v=20261117-schedule">
 </head>
 <body>
 
@@ -742,6 +742,7 @@
         <div class="tabs" id="ms-tabs">
           <button class="tab-btn active" id="ms-tab-btn-requests" onclick="switchMyServicesTab('requests')">Incoming Requests</button>
           <button class="tab-btn" id="ms-tab-btn-listing" onclick="switchMyServicesTab('listing')">My Services</button>
+          <button class="tab-btn" id="ms-tab-btn-schedule" onclick="switchMyServicesTab('schedule')">My Schedule</button>
         </div>
 
         <!-- Incoming Requests Tab -->
@@ -767,6 +768,29 @@
                   <tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Loading...</td></tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- My Schedule tab: weekly working hours, calendar and days off (js/schedule.js) -->
+        <div class="tab-content" id="ms-tab-schedule">
+          <div class="ms-sched-wrap">
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">Weekly working hours</span></div>
+              <div class="panel-body ms-sched-body">
+                <p class="field-help" style="margin:0 0 6px">Tick the days you work and set your hours. Residents can only request these days and times. This applies to all your services.</p>
+                <div id="my-weekly-hours"></div>
+                <div class="ms-sched-actions"><button class="btn btn-primary btn-sm" data-loading-text="⟳ Saving..." onclick="saveMySchedule(this)">Save Schedule</button></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">Calendar &amp; days off</span></div>
+              <div class="panel-body ms-sched-body">
+                <p class="field-help" style="margin:0 0 8px">Tap a date to see your jobs that day or to mark it as a day off.</p>
+                <div id="my-schedule-cal"></div>
+                <div class="ms-sched-subtitle">UPCOMING DAYS OFF</div>
+                <div id="my-days-off" class="offlist"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -1572,6 +1596,10 @@
         </div>
       </div>
       <div style="margin-bottom:16px">
+        <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em;margin-bottom:6px">SCHEDULE</div>
+        <div id="pd-schedule"></div>
+      </div>
+      <div style="margin-bottom:16px">
         <div style="font-size:10px;color:#999;font-weight:600;letter-spacing:.08em;margin-bottom:6px">DESCRIPTION</div>
         <div id="pd-desc" style="font-size:13px;color:#444;line-height:1.6;background:var(--off-white);padding:12px;border-radius:var(--radius-sm)">—</div>
       </div>
@@ -1639,11 +1667,10 @@
         </div>
         <div class="form-group full">
           <label>PREFERRED DATE AND TIME</label>
-          <div class="req-schedule">
-            <input type="date" id="req-date" aria-label="Preferred date">
-            <input type="time" id="req-time" aria-label="Preferred time" step="900">
-          </div>
-          <div class="field-help">The provider confirms whether they can make it.</div>
+          <input type="hidden" id="req-date">
+          <div id="req-cal"></div>
+          <select id="req-time" class="req-time-select" aria-label="Preferred time" disabled><option value="">Pick a date first</option></select>
+          <div class="field-help" id="req-schedule-help">The provider confirms whether they can make it.</div>
         </div>
         <div class="form-group full">
           <label>NOTES (Optional)</label>
@@ -2472,9 +2499,10 @@
 
 <script src="js/icons.js?v=20261105-actions"></script>
 <script src="js/algorithms.js?v=20261022-icons"></script>
-<script src="js/map.js?v=20261117-multiservice"></script>
+<script src="js/map.js?v=20261117-schedule"></script>
+<script src="js/schedule.js?v=20261117-schedule"></script>
 <script src="js/admin.js?v=20261105-disable"></script>
-<script src="js/app.js?v=20261117-compact"></script>
+<script src="js/app.js?v=20261117-schedule"></script>
 
 </body>
 </html>
