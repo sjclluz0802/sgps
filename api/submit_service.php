@@ -1,6 +1,8 @@
 <?php
 /*
-  Create or edit the signed-in user's service listing.
+  Create or edit one of the signed-in user's service listings.
+  An account can list several services (up to SGPS_MAX_SERVICES); each one
+  is reviewed by the HOA on its own.
 
   - A new listing starts as "pending". The account becomes a provider only
     when the HOA approves it (api/update_service_status.php).
@@ -10,8 +12,9 @@
   - Availability is not part of the review; providers change it with the
     My Status buttons (api/update_availability.php).
   - Consent to show listing details (RA 10173) is asked once.
-  - The location pin (for Directions) can change without HOA review: it only
-    marks a point on the road, and the block and lot are already public.
+  - A location pin (for Directions) is required. It can change without HOA
+    review: it only marks a point on the road, and the block and lot are
+    already public.
 */
 
 header('Content-Type: application/json');
@@ -60,6 +63,11 @@ if($pin === false){
   exit;
 }
 [$mapLat, $mapLng] = $pin;
+if($mapLat === null){
+  http_response_code(400);
+  echo json_encode(['success' => false, 'error' => 'Please set your location on the map.']);
+  exit;
+}
 
 /* Account must be active */
 $stmt = $conn->prepare('SELECT id, full_name, role, status FROM users WHERE id = ?');
@@ -76,18 +84,55 @@ if(!$user || $user['status'] !== 'active'){
 
 $name = $user['full_name'] ?: 'A resident';
 
-/* Existing listing (one per account) */
-$stmt = $conn->prepare('
-  SELECT id, title, category, description, verification_status, display_consent_at, map_lat, map_lng
-  FROM service_profiles
-  WHERE user_id = ?
-  ORDER BY id DESC
-  LIMIT 1
-');
-$stmt->bind_param('i', $user_id);
+/* Which listing? An account can list several services (up to
+   SGPS_MAX_SERVICES). service_id edits one of the user's own listings;
+   without it a new listing is created. */
+require_once __DIR__ . '/../config/schema.php';
+$serviceId = (int)($data['service_id'] ?? 0);
+$existing = null;
+
+if($serviceId > 0){
+  $stmt = $conn->prepare('
+    SELECT id, title, category, description, verification_status, display_consent_at, map_lat, map_lng
+    FROM service_profiles
+    WHERE id = ? AND user_id = ?
+    LIMIT 1
+  ');
+  $stmt->bind_param('ii', $serviceId, $user_id);
+  $stmt->execute();
+  $existing = $stmt->get_result()->fetch_assoc();
+  $stmt->close();
+
+  if(!$existing){
+    http_response_code(404);
+    echo json_encode(['success' => false, 'error' => 'Service listing not found.']);
+    exit;
+  }
+} else {
+  $stmt = $conn->prepare('SELECT COUNT(*) AS c FROM service_profiles WHERE user_id = ?');
+  $stmt->bind_param('i', $user_id);
+  $stmt->execute();
+  $count = (int)$stmt->get_result()->fetch_assoc()['c'];
+  $stmt->close();
+
+  if($count >= SGPS_MAX_SERVICES){
+    http_response_code(400);
+    echo json_encode(['success' => false, 'error' => 'You can list up to ' . SGPS_MAX_SERVICES . ' services. Remove one to add another.']);
+    exit;
+  }
+}
+
+/* The same service twice (same title and category) is not allowed. */
+$stmt = $conn->prepare('SELECT id FROM service_profiles WHERE user_id = ? AND LOWER(title) = LOWER(?) AND category = ? AND id <> ? LIMIT 1');
+$stmt->bind_param('issi', $user_id, $title, $category, $serviceId);
 $stmt->execute();
-$existing = $stmt->get_result()->fetch_assoc();
+$duplicate = $stmt->get_result()->fetch_assoc();
 $stmt->close();
+if($duplicate){
+  http_response_code(400);
+  echo json_encode(['success' => false, 'error' => 'You already have a listing with this title and category.']);
+  exit;
+}
 
 /* Category must be one the HOA offers (Admin > Categories). An edit may keep
    the listing's current category even if the HOA has since hidden it. */
@@ -171,7 +216,7 @@ if($existing){
     notifySGPSAdmins(
       $conn,
       'Pending Listing Updated',
-      $name . ' updated their pending service listing (now: "' . $title . '", ' . $category . ').',
+      $name . ' updated a pending service listing (now: "' . $title . '", ' . $category . ').',
       'service',
       'admin',
       $existingId
@@ -196,6 +241,17 @@ if($existing){
 
 
 /* ── NEW LISTING ──────────────────────────────────────────────────────── */
+/* Available / Busy / Offline is one status for the whole person, so a new
+   service takes the status of the provider's other services. */
+$stmt = $conn->prepare('SELECT availability FROM service_profiles WHERE user_id = ? ORDER BY id ASC LIMIT 1');
+$stmt->bind_param('i', $user_id);
+$stmt->execute();
+$current = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+if($current && in_array($current['availability'], ['available','busy','offline'], true)){
+  $availability = $current['availability'];
+}
+
 $stmt = $conn->prepare("
   INSERT INTO service_profiles
     (user_id, title, category, description, availability, verification_status, display_consent_at, map_lat, map_lng)

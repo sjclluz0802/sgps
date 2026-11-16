@@ -5597,6 +5597,23 @@ tr.empty-row:hover td { background: none !important; }
 /* My Listing: centre the listing column on wide screens */
 .my-listing { margin-left: auto; margin-right: auto; }
 
+/* My Services: several services per account */
+.my-listings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.my-listings-head > div { display: flex; flex-direction: column; gap: 2px; }
+.my-listings-head strong { font-size: 15px; color: var(--text); }
+.my-listings-head span { font-size: 12.5px; color: var(--mid-gray); }
+.my-listings-list { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 640px) {
+  .my-listings-head .btn { width: 100%; }
+}
+
 /* Buttons and blocks hidden with the [hidden] attribute */
 .btn[hidden], .road-pin [hidden], .road-pin-map[hidden] { display: none !important; }
 
@@ -5639,6 +5656,8 @@ tr.empty-row:hover td { background: none !important; }
   margin-top: 8px;
 }
 .road-pin-tools .field-help { flex: 1 1 200px; }
+.req-mark { font-weight: 600; color: #b45309; }
+.road-pin.pin-missing .road-pin-row { border-color: #f59e0b; background: #fffbeb; }
 
 /* Directions buttons */
 .business-card-actions { display: flex; gap: 8px; margin-top: auto; }

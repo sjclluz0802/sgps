@@ -16,6 +16,8 @@ if(empty($_SESSION['user_id'])){
 }
 
 require_once '../config/db.php';
+require_once __DIR__ . '/../config/schema.php';
+sgpsEnsureServiceIdColumn($conn);
 
 $category = trim($_GET['category'] ?? '');
 $search   = trim($_GET['search']   ?? '');
@@ -25,11 +27,10 @@ $sql = 'SELECT s.id, s.title, s.category, s.description, s.availability, s.map_l
                  SELECT ROUND(AVG(rt.stars), 2)
                  FROM ratings rt
                  JOIN service_requests rated_request ON rated_request.id = rt.request_id
-                 WHERE rt.provider_id = u.id
-                   AND rated_request.provider_id = u.id
+                 WHERE rated_request.service_id = s.id
                    AND rated_request.status = "done"
                ), 0) AS rating,
-               (SELECT COUNT(*) FROM service_requests sr WHERE sr.provider_id = u.id AND sr.status = "done") AS total_jobs,
+               (SELECT COUNT(*) FROM service_requests sr WHERE sr.service_id = s.id AND sr.status = "done") AS total_jobs,
                u.id AS user_id, u.full_name, u.block, u.lot, u.contact_number
         FROM service_profiles s
         JOIN users u ON s.user_id = u.id

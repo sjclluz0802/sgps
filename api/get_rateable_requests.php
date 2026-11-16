@@ -13,6 +13,10 @@ require_once '../config/db.php';
 
 $rater_id = (int)$_SESSION['user_id'];
 $provider_id = (int)($_GET['provider_id'] ?? 0);
+/* Optional: only the completed jobs of one of the provider's services. */
+$service_id = (int)($_GET['service_id'] ?? 0);
+require_once __DIR__ . '/../config/schema.php';
+sgpsEnsureServiceIdColumn($conn);
 
 if(!$provider_id){
   http_response_code(400);
@@ -64,9 +68,10 @@ $stmt = $conn->prepare('
   WHERE sr.requester_id = ?
     AND sr.provider_id = ?
     AND sr.status = "done"
+    AND (? = 0 OR sr.service_id = ?)
   ORDER BY sr.updated_at DESC, sr.id DESC
 ');
-$stmt->bind_param('ii', $rater_id, $provider_id);
+$stmt->bind_param('iiii', $rater_id, $provider_id, $service_id, $service_id);
 $stmt->execute();
 $result = $stmt->get_result();
 

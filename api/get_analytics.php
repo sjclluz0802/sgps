@@ -5,6 +5,8 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../config/session.php';
 
 require_once '../config/db.php';
+require_once __DIR__ . '/../config/schema.php';
+sgpsEnsureServiceIdColumn($conn);
 
 
 if(
@@ -43,7 +45,7 @@ $catResult = $conn->query("
   FROM service_requests r
 
   JOIN service_profiles s
-    ON r.provider_id = s.user_id
+    ON s.id = r.service_id
 
   GROUP BY s.category
 
@@ -86,7 +88,7 @@ $totalUsers =
 
 
 $result = $conn->query("
-  SELECT COUNT(*) AS c
+  SELECT COUNT(DISTINCT user_id) AS c
 
   FROM service_profiles
 
@@ -377,7 +379,8 @@ if($timingResult){
 
 
 /*
-  Top providers.
+  Top providers (one row per service, since a provider can list several;
+  each service counts only its own jobs and ratings).
   Ranked by a weighted rating so one 5-star review does not outrank many
   good reviews:
 
@@ -398,20 +401,20 @@ $providerResult = $conn->query("
     (
       SELECT COUNT(*)
       FROM service_requests done_request
-      WHERE done_request.provider_id = u.id
+      WHERE done_request.service_id = s.id
         AND done_request.status = 'done'
     ) AS jobs_done,
     (
       SELECT COUNT(*)
       FROM ratings r
       JOIN service_requests rated ON rated.id = r.request_id
-      WHERE r.provider_id = u.id AND rated.status = 'done'
+      WHERE rated.service_id = s.id AND rated.status = 'done'
     ) AS rating_count,
     (
       SELECT AVG(r.stars)
       FROM ratings r
       JOIN service_requests rated ON rated.id = r.request_id
-      WHERE r.provider_id = u.id AND rated.status = 'done'
+      WHERE rated.service_id = s.id AND rated.status = 'done'
     ) AS avg_rating
   FROM service_profiles s
   JOIN users u ON u.id = s.user_id
@@ -484,8 +487,8 @@ $demand = [];
 $supplyResult = $conn->query("
   SELECT
     s.category,
-    COUNT(*) AS providers,
-    SUM(CASE WHEN s.availability = 'available' THEN 1 ELSE 0 END) AS available_providers
+    COUNT(DISTINCT s.user_id) AS providers,
+    COUNT(DISTINCT CASE WHEN s.availability = 'available' THEN s.user_id END) AS available_providers
   FROM service_profiles s
   JOIN users u ON u.id = s.user_id
   WHERE s.verification_status = 'approved'
@@ -511,7 +514,7 @@ $demandResult = $conn->query("
     COUNT(r.id) AS requests,
     SUM(CASE WHEN r.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
   FROM service_requests r
-  JOIN service_profiles s ON s.user_id = r.provider_id
+  JOIN service_profiles s ON s.id = r.service_id
   WHERE r.requested_at >= (NOW() - INTERVAL $demandWindowDays DAY)
   GROUP BY s.category
 ");

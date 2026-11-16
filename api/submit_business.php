@@ -219,7 +219,7 @@ if(
 }
 
 
-/* Optional location pin for the Directions button (snapped to a road). */
+/* Required location pin for the Directions button (snapped to a road). */
 require_once __DIR__ . '/../config/map_pins.php';
 $pin = sgpsReadMapPin($data['map_lat'] ?? null, $data['map_lng'] ?? null);
 if($pin === false){
@@ -228,6 +228,11 @@ if($pin === false){
   exit;
 }
 [$mapLat, $mapLng] = $pin;
+if($mapLat === null){
+  http_response_code(400);
+  echo json_encode(['success' => false, 'error' => 'Please set your location on the map.']);
+  exit;
+}
 
 
 /* Save business */

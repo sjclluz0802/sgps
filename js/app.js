@@ -2350,7 +2350,7 @@ updateClock();
   if(providerNav) providerNav.style.display = currentUser.dbRole === 'provider' ? 'flex' : 'none';
   const dangerZone = document.getElementById('danger-zone');
   if(dangerZone) dangerZone.hidden = !!currentUser.isAdmin;
-  myListing = null;
+  myListings = [];
   /* Shows My Services for applicants too, and syncs the role if the HOA
      approved the listing since the last sign-in. */
   refreshMyListingStatus().then(() => {
@@ -2690,7 +2690,7 @@ async function renderServices(options = {}){
       return;
     }
     if(!data.services || data.services.length === 0){
-      grid.innerHTML = `<div style="grid-column:1/-1">${emptyStateHTML({icon:'tool', title:'No services listed yet', text:'Offer a service to your neighbours and it will appear here once the HOA approves it.', action:{label:'+ List My Service', onclick:"openModal('list-service-modal')"}})}</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1">${emptyStateHTML({icon:'tool', title:'No services listed yet', text:'Offer a service to your neighbours and it will appear here once the HOA approves it.', action:{label:'+ List My Service', onclick:"openListMyService()"}})}</div>`;
       cachedProviders = [];
       return;
     }
@@ -2791,8 +2791,8 @@ function renderServiceList(providers){
   const pick = btn => providers[Number(btn.dataset.index)];
   grid.querySelectorAll('.list-detail').forEach(btn => btn.addEventListener('click', () => { const p = pick(btn); if(p) openProviderDetail(p); }));
   grid.querySelectorAll('.list-message').forEach(btn => btn.addEventListener('click', () => { const p = pick(btn); if(p) openMessageTo(Number(p.user_id), String(p.full_name || 'User')); }));
-  grid.querySelectorAll('.list-request').forEach(btn => btn.addEventListener('click', () => { const p = pick(btn); if(p) openRequestFor(Number(p.user_id), String(p.full_name || 'Provider'), String(p.title || 'Service')); }));
-  grid.querySelectorAll('.list-rate').forEach(btn => btn.addEventListener('click', () => { const p = pick(btn); if(p) openRateModal(String(p.full_name || 'Provider'), Number(p.user_id)); }));
+  grid.querySelectorAll('.list-request').forEach(btn => btn.addEventListener('click', () => { const p = pick(btn); if(p) openRequestFor(Number(p.user_id), String(p.full_name || 'Provider'), String(p.title || 'Service'), Number(p.id)); }));
+  grid.querySelectorAll('.list-rate').forEach(btn => btn.addEventListener('click', () => { const p = pick(btn); if(p) openRateModal(String(p.full_name || 'Provider'), Number(p.user_id), null, Number(p.id)); }));
   grid.querySelectorAll('.list-directions').forEach(btn => btn.addEventListener('click', () => { const p = pick(btn); if(p) openDirectionsTo(p.map_lat, p.map_lng, `${p.full_name} — ${p.title}`); }));
 }
 
@@ -2860,7 +2860,7 @@ function renderServiceCards(providers){
   grid.querySelectorAll('.service-request-btn').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
     const p = safeProviders[Number(btn.dataset.index)];
-    if(p) openRequestFor(Number(p.user_id), String(p.full_name || 'Provider'), String(p.title || 'Service'));
+    if(p) openRequestFor(Number(p.user_id), String(p.full_name || 'Provider'), String(p.title || 'Service'), Number(p.id));
   }));
 }
 
@@ -4454,30 +4454,35 @@ async function changePassword(){
     showToast(UI_MESSAGES.network);
   }
 }
-/* ── MY LISTING ──────────────────────────────────────────────────────────
-   "Your listing first, edit second". The account becomes a provider only
-   when the HOA approves the listing; until then My Services shows only the
-   My Listing tab with the application status. */
+/* ── MY LISTINGS ─────────────────────────────────────────────────────────
+   "Your listing first, edit second". One account can list several
+   services (up to maxServices); each is reviewed by the HOA on its own and
+   has its own rating and jobs done. The account becomes a provider when the
+   HOA approves a service; until then My Services shows only the
+   My Listings tab with the application status. */
 
-let myListing = null;
+let myListings = [];
+let maxServices = 5;
+let editingListingId = null;
 
 const LISTING_STATUS = {
   approved: { cls:'approved', icon:'check-circle', title:'Approved',
-              text:'Your listing is visible in Find Services and the Professionals Directory.' },
+              text:'This service is visible in Find Services.' },
   pending:  { cls:'pending',  icon:'clock', title:'Waiting for HOA approval',
               text:'You can still edit the title, category or description while you wait. Editing keeps your place in line.' },
   rejected: { cls:'rejected', icon:'x-circle', title:'Not approved',
-              text:'The HOA did not approve this listing, or it was disabled. Edit it and save to send it for review again.' }
+              text:'The HOA did not approve this service, or it was disabled. Edit it and save to send it for review again.' }
 };
 
-/* Re-reads the role and listing from the server and updates the sidebar and header. */
+/* Re-reads the role and listings from the server and updates the sidebar and header. */
 async function refreshMyListingStatus(){
   try {
     const res = await fetch('api/get_my_service.php');
     const data = await res.json().catch(() => ({}));
     if(!res.ok || !data.success) return null;
 
-    myListing = data.listing || null;
+    myListings = Array.isArray(data.listings) ? data.listings : [];
+    maxServices = Number(data.max_services) || 5;
 
     if(data.role && data.role !== currentUser.dbRole){
       currentUser.dbRole = data.role;
@@ -4488,7 +4493,7 @@ async function refreshMyListingStatus(){
 
     const providerNav = document.getElementById('provider-nav');
     if(providerNav){
-      providerNav.style.display = (!currentUser.isAdmin && (currentUser.dbRole === 'provider' || myListing)) ? 'flex' : 'none';
+      providerNav.style.display = (!currentUser.isAdmin && (currentUser.dbRole === 'provider' || myListings.length)) ? 'flex' : 'none';
     }
     return data;
   } catch(err){
@@ -4496,14 +4501,18 @@ async function refreshMyListingStatus(){
   }
 }
 
-/* Find Services "+ List My Service": one listing per account. */
+/* "+ List My Service" / "+ Add another service": one account can list
+   several services, up to maxServices. */
 function openListMyService(){
-  if(myListing){
+  if(myListings.length >= maxServices){
     showPage('myservices');
     setTimeout(() => switchMyServicesTab('listing'), 50);
-    showToast('You already have a listing. You can view and edit it here.');
+    showToast(`You can list up to ${maxServices} services. Remove one to add another.`);
     return;
   }
+  /* Availability is one status for the person: only asked for the first service. */
+  const availField = document.getElementById('ls-avail')?.closest('.form-group');
+  if(availField) availField.hidden = myListings.length > 0;
   openModal('list-service-modal');
 }
 
@@ -4514,11 +4523,11 @@ async function loadMyServicesPage(){
   document.getElementById('ms-status-card').hidden = !isProvider;
   document.getElementById('ms-tabs').hidden = !isProvider;
   document.getElementById('ms-subtitle').textContent = isProvider
-    ? 'Manage your service listing and incoming requests.'
-    : 'Follow your service application. Incoming requests appear here once the HOA approves your listing.';
+    ? 'Manage your services and incoming requests.'
+    : 'Follow your service application. Incoming requests appear here once the HOA approves a service.';
 
   if(isProvider){
-    if(myListing) updateAvailabilityUI(myListing.availability);
+    if(myListings.length) updateAvailabilityUI(myListings[0].availability);
     if(document.getElementById('ms-tab-requests').classList.contains('active')) loadIncomingRequests();
   } else {
     switchMyServicesTab('listing');
@@ -4527,20 +4536,7 @@ async function loadMyServicesPage(){
   renderMyListing();
 }
 
-function renderMyListing(){
-  const view = document.getElementById('my-listing-view');
-  if(!view) return;
-
-  if(!myListing){
-    view.innerHTML = `<div class="panel"><div class="panel-body">${emptyStateHTML({
-      icon:'tool', title:"You haven't listed a service yet",
-      text:'Offer a service to your neighbours. It appears in Find Services once the HOA approves it.',
-      action:{label:'+ List My Service', onclick:"openModal('list-service-modal')"}
-    })}</div></div>`;
-    return;
-  }
-
-  const L = myListing;
+function myListingCardHTML(L){
   const st = LISTING_STATUS[L.verification_status] || LISTING_STATUS.pending;
   const avail = String(L.availability || 'available');
   const availLabel = {available:'Available', busy:'Busy', offline:'Offline'}[avail] || 'Available';
@@ -4548,9 +4544,11 @@ function renderMyListing(){
   const ratingCount = Number(L.rating_count) || 0;
   const jobs = Number(L.total_jobs) || 0;
   const stars = '★'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating));
+  const id = Number(L.id);
+  const editing = editingListingId === id;
 
-  view.innerHTML = `
-    <div class="panel my-listing-card">
+  return `
+    <div class="panel my-listing-card" data-listing-id="${id}">
       <div class="my-listing-status my-listing-status-${st.cls}">
         <span class="my-listing-status-icon">${icon(st.icon)}</span>
         <div>
@@ -4559,7 +4557,7 @@ function renderMyListing(){
         </div>
       </div>
 
-      <div class="my-listing-preview-label">${L.verification_status === 'approved' ? 'How residents see your listing' : 'How your listing will look once approved'}</div>
+      <div class="my-listing-preview-label">${L.verification_status === 'approved' ? 'How residents see this service' : 'How this service will look once approved'}</div>
 
       <div class="my-listing-preview">
         <div class="my-listing-preview-head">
@@ -4581,20 +4579,46 @@ function renderMyListing(){
           ${icon('map-pin')}
           ${Number(L.map_lat)
             ? 'Location pinned. Residents can get directions to your street.'
-            : 'No location pin. Add one in Edit listing so residents get a Directions button.'}
+            : 'No location pin yet. A pin is now required: click Edit to set your street.'}
         </div>
       </div>
 
       <div class="my-listing-footer">
-        <button class="btn btn-outline btn-sm my-listing-remove" onclick="removeMyListing()">Remove listing</button>
-        <button class="btn btn-primary btn-sm" id="edit-listing-btn" onclick="editMyListing()" ${document.getElementById('my-listing-form')?.hidden === false ? 'hidden' : ''}>${L.verification_status === 'rejected' ? 'Edit and resubmit' : 'Edit listing'}</button>
+        <button class="btn btn-outline btn-sm my-listing-remove" onclick="removeMyListing(${id})">Remove</button>
+        <button class="btn btn-primary btn-sm my-listing-edit-btn" onclick="editMyListing(${id})" ${editing ? 'hidden' : ''}>${L.verification_status === 'rejected' ? 'Edit and resubmit' : 'Edit'}</button>
       </div>
     </div>`;
 }
 
-function editMyListing(){
-  if(!myListing) return;
-  const L = myListing;
+function renderMyListing(){
+  const view = document.getElementById('my-listing-view');
+  if(!view) return;
+
+  if(!myListings.length){
+    view.innerHTML = `<div class="panel"><div class="panel-body">${emptyStateHTML({
+      icon:'tool', title:"You haven't listed a service yet",
+      text:'Offer a service to your neighbours. It appears in Find Services once the HOA approves it.',
+      action:{label:'+ List My Service', onclick:"openListMyService()"}
+    })}</div></div>`;
+    return;
+  }
+
+  const full = myListings.length >= maxServices;
+  view.innerHTML = `
+    <div class="my-listings-head">
+      <div>
+        <strong>Your services</strong>
+        <span>${myListings.length} of ${maxServices}. Each service is reviewed by the HOA on its own and has its own rating.</span>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openListMyService()" ${full ? 'disabled title="You reached the limit. Remove a service to add another."' : ''}>+ Add another service</button>
+    </div>
+    <div class="my-listings-list">${myListings.map(myListingCardHTML).join('')}</div>`;
+}
+
+function editMyListing(id){
+  const L = myListings.find(x => Number(x.id) === Number(id));
+  if(!L) return;
+  editingListingId = Number(L.id);
   const cat = document.getElementById('svc-cat');
   if(L.category && ![...cat.options].some(o => o.value === L.category)){
     cat.add(new Option(L.category, L.category));
@@ -4606,32 +4630,43 @@ function editMyListing(){
   document.getElementById('svc-consent-wrap').hidden = !!L.display_consent_at;
   closeRoadPinPicker('svc');
   setRoadPinValue('svc', L.map_lat, L.map_lng);
-  waitForRoadGraph().then(() => { if(myListing === L) setRoadPinValue('svc', L.map_lat, L.map_lng); });
+  waitForRoadGraph().then(() => { if(editingListingId === Number(L.id)) setRoadPinValue('svc', L.map_lat, L.map_lng); });
 
   const notes = {
-    pending:  'Saving keeps your listing in line for HOA approval.',
-    approved: 'Changes to the title, category or description go to the HOA for approval. Your listing is hidden from residents until it is approved again.',
-    rejected: 'Saving sends your listing to the HOA for review again.'
+    pending:  'Saving keeps this service in line for HOA approval.',
+    approved: 'Changes to the title, category or description go to the HOA for approval. This service is hidden from residents until it is approved again.',
+    rejected: 'Saving sends this service to the HOA for review again.'
   };
   document.getElementById('my-listing-note').textContent = notes[L.verification_status] || notes.pending;
-  document.getElementById('my-listing-form-title').textContent = L.verification_status === 'rejected' ? 'Edit and Resubmit' : 'Edit Listing';
+  document.getElementById('my-listing-form-title').textContent =
+    (L.verification_status === 'rejected' ? 'Edit and Resubmit: ' : 'Edit: ') + (L.title || 'Service');
 
+  /* Show the form right under the service being edited. */
   const form = document.getElementById('my-listing-form');
+  const card = document.querySelector(`.my-listing-card[data-listing-id="${editingListingId}"]`);
+  if(card) card.after(form);
   form.hidden = false;
-  const editBtn = document.getElementById('edit-listing-btn');
-  if(editBtn) editBtn.hidden = true;
+  document.querySelectorAll('.my-listing-edit-btn').forEach(btn => {
+    btn.hidden = btn.closest('.my-listing-card')?.dataset.listingId === String(editingListingId);
+  });
   form.scrollIntoView({behavior:'smooth', block:'start'});
   setTimeout(() => document.getElementById('svc-title').focus(), 300);
 }
 
 function cancelEditListing(){
+  editingListingId = null;
   const form = document.getElementById('my-listing-form');
-  if(form) form.hidden = true;
-  const editBtn = document.getElementById('edit-listing-btn');
-  if(editBtn) editBtn.hidden = false;
+  if(form){
+    form.hidden = true;
+    /* Park the form back below the list so a redraw does not remove it. */
+    const view = document.getElementById('my-listing-view');
+    if(view && form.previousElementSibling !== view) view.after(form);
+  }
+  document.querySelectorAll('.my-listing-edit-btn').forEach(btn => { btn.hidden = false; });
 }
 
 async function submitServiceListing(){
+  if(!editingListingId){ showToast('Choose a service to edit first.'); return; }
   const title = document.getElementById('svc-title').value.trim();
   const cat   = document.getElementById('svc-cat').value;
   const desc  = document.getElementById('svc-desc').value.trim();
@@ -4642,15 +4677,17 @@ async function submitServiceListing(){
   const consentNeeded = !document.getElementById('svc-consent-wrap').hidden;
   const display_consent = document.getElementById('svc-consent').checked === true;
   if(consentNeeded && !display_consent){ showToast('Please agree to show your listing details to residents.'); return; }
+  if(!requireRoadPin('svc')) return;
 
   try {
     const res = await fetch('api/submit_service.php', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify(Object.assign(
-        { title, category: cat, description: desc, display_consent },
-        { map_lat: getRoadPin('svc')?.lat ?? null, map_lng: getRoadPin('svc')?.lng ?? null }
-      ))
+      body: JSON.stringify({
+        service_id: editingListingId,
+        title, category: cat, description: desc, display_consent,
+        map_lat: getRoadPin('svc')?.lat ?? null, map_lng: getRoadPin('svc')?.lng ?? null
+      })
     });
     const data = await res.json().catch(() => ({}));
     if(!res.ok || !data.success){
@@ -4666,7 +4703,7 @@ async function submitServiceListing(){
 }
 
 // ── RATINGS ──────────────────────────────────────────────────────────────
-async function openRateModal(providerName, providerId, preferredRequestId=null){
+async function openRateModal(providerName, providerId, preferredRequestId=null, serviceId=0){
   const nameEl = document.getElementById('rate-name');
   const requestSelect = document.getElementById('rate-request');
   const help = document.getElementById('rate-request-help');
@@ -4688,7 +4725,8 @@ async function openRateModal(providerName, providerId, preferredRequestId=null){
   openModal('rate-modal');
 
   try {
-    const res = await fetch(`api/get_rateable_requests.php?provider_id=${encodeURIComponent(providerId)}`);
+    /* From a service card, only that service's completed jobs are listed. */
+    const res = await fetch(`api/get_rateable_requests.php?provider_id=${encodeURIComponent(providerId)}&service_id=${encodeURIComponent(Number(serviceId) || 0)}`);
     const data = await res.json().catch(() => ({}));
 
     if(!res.ok || !data.success){
@@ -4852,6 +4890,7 @@ async function submitRequest(){
         },
         body:JSON.stringify({
           provider_id,
+          service_id: Number(document.getElementById('req-provider-display').dataset.serviceId) || 0,
           service_type,
           preferred_date,
           preferred_time,
@@ -4949,6 +4988,7 @@ async function submitBusiness(){
     showToast('Please agree to show the listed business details publicly.');
     return;
   }
+  if(!requireRoadPin('biz')) return;
 
 
   try {
@@ -5066,6 +5106,8 @@ async function submitListService(){
     return;
   }
 
+  if(!requireRoadPin('ls')) return;
+
   try {
 
     const res = await fetch(
@@ -5120,7 +5162,8 @@ async function submitListService(){
     );
 
     /* Show My Services so the applicant can follow the review. */
-    refreshMyListingStatus();
+    if(document.getElementById('page-myservices')?.classList.contains('active')) loadMyServicesPage();
+    else refreshMyListingStatus();
 
   } catch(err){
 
@@ -5991,7 +6034,7 @@ function switchMyServicesTab(tab){
   if(tab === 'requests') loadIncomingRequests();
 }
 
-function openRequestFor(user_id, provider_name, service_title){
+function openRequestFor(user_id, provider_name, service_title, service_id = 0){
   document.getElementById('req-provider-display').textContent = provider_name;
   document.getElementById('req-type').textContent        = service_title;
   document.getElementById('req-loc').textContent         = formatBlockLot(currentUser.block, currentUser.lot);
@@ -6003,8 +6046,9 @@ function openRequestFor(user_id, provider_name, service_title){
   dateInput.value = '';
   document.getElementById('req-time').value = '';
   openModal('request-modal');
-  // Store provider id for submission
+  // Store provider and service ids for submission (a provider can list several services)
   document.getElementById('req-provider-display').dataset.providerId = user_id;
+  document.getElementById('req-provider-display').dataset.serviceId = Number(service_id) || 0;
 }
 
 async function setAvailability(status){
@@ -6020,7 +6064,7 @@ async function setAvailability(status){
     if(res.ok && data.success){
       currentUser.availability = status;
       updateAvailabilityUI(status);
-      if(myListing){ myListing.availability = status; renderMyListing(); }
+      if(myListings.length){ myListings.forEach(L => { L.availability = status; }); renderMyListing(); }
       showToast('Status updated to ' + status);
     } else {
       showToast(data.error || UI_MESSAGES.generic);
@@ -6053,13 +6097,13 @@ function updateAvailabilityUI(status){
   }
 }
 
-async function loadProviderReviews(providerId){
+async function loadProviderReviews(providerId, serviceId = 0){
   const summary = document.getElementById('pd-review-summary');
   const list = document.getElementById('pd-reviews');
 
   if(!summary || !list) return;
 
-  const providerKey = String(providerId || '');
+  const providerKey = String(providerId || '') + ':' + String(serviceId || 0);
   list.dataset.providerId = providerKey;
 
   summary.textContent = 'Loading ratings...';
@@ -6067,7 +6111,7 @@ async function loadProviderReviews(providerId){
 
   try {
     const res = await fetch(
-      `api/get_provider_reviews.php?provider_id=${encodeURIComponent(providerId)}`
+      `api/get_provider_reviews.php?provider_id=${encodeURIComponent(providerId)}&service_id=${encodeURIComponent(Number(serviceId) || 0)}`
     );
 
     const data = await res.json().catch(() => ({}));
@@ -6142,15 +6186,15 @@ function openProviderDetail(p){
   document.getElementById('pd-contact').textContent      = p.contact_number || '—';
 
   document.getElementById('pd-msg-btn').onclick  = () => { closeModal('modal-provider-detail'); openMessageTo(p.user_id, p.full_name); };
-  document.getElementById('pd-req-btn').onclick  = () => { closeModal('modal-provider-detail'); openRequestFor(p.user_id, p.full_name, p.title); };
-  document.getElementById('pd-rate-btn').onclick = () => { closeModal('modal-provider-detail'); openRateModal(p.full_name, p.user_id); };
+  document.getElementById('pd-req-btn').onclick  = () => { closeModal('modal-provider-detail'); openRequestFor(p.user_id, p.full_name, p.title, Number(p.id)); };
+  document.getElementById('pd-rate-btn').onclick = () => { closeModal('modal-provider-detail'); openRateModal(p.full_name, p.user_id, null, Number(p.id)); };
   const dirBtn = document.getElementById('pd-dir-btn');
   const hasPin = Number(p.map_lat) && Number(p.map_lng);
   dirBtn.hidden = !hasPin;
   dirBtn.onclick = () => { closeModal('modal-provider-detail'); openDirectionsTo(p.map_lat, p.map_lng, `${p.full_name} — ${p.title}`); };
 
   openModal('provider-detail');
-  loadProviderReviews(Number(p.user_id));
+  loadProviderReviews(Number(p.user_id), Number(p.id));
 }
 
 /* ── PHONE TABLES ─────────────────────────────────────────────────────────
@@ -6304,16 +6348,23 @@ function adminDeleteUser(id, name){
   );
 }
 
-function removeMyListing(){
+function removeMyListing(id){
+  const L = myListings.find(x => Number(x.id) === Number(id));
+  if(!L) return;
+  const open = Number(L.open_requests) || 0;
+  if(open > 0){
+    showToast(`"${L.title}" still has ${open} open request${open === 1 ? '' : 's'}. Finish or cancel ${open === 1 ? 'it' : 'them'} in Incoming Requests first.`);
+    return;
+  }
   showConfirm(
-    'Remove Service Listing',
-    'Remove your service listing? Residents will no longer find you in Find Services. Your past jobs and ratings stay. You can list a service again later.',
+    'Remove Service',
+    `Remove "${L.title}"? Residents will no longer find this service in Find Services. Your other services stay. You can list it again later.`,
     async () => {
       try {
-        const data = await postJSON('api/remove_my_service.php');
+        const data = await postJSON('api/remove_my_service.php', { service_id: Number(L.id) });
         showToast(data.message);
         await loadMyServicesPage();
-        if(!myListing && currentUser.dbRole !== 'provider') showPage('dashboard');
+        if(!myListings.length && currentUser.dbRole !== 'provider') showPage('dashboard');
       } catch(err){
         showToast(err.message);
       }

@@ -12,6 +12,10 @@ if(empty($_SESSION['user_id'])){
 require_once '../config/db.php';
 
 $provider_id = (int)($_GET['provider_id'] ?? 0);
+/* Optional: only the reviews of one of the provider's services. */
+$service_id = (int)($_GET['service_id'] ?? 0);
+require_once __DIR__ . '/../config/schema.php';
+sgpsEnsureServiceIdColumn($conn);
 
 if(!$provider_id){
   http_response_code(400);
@@ -51,8 +55,9 @@ $stmt = $conn->prepare('
   WHERE r.provider_id = ?
     AND sr.provider_id = ?
     AND sr.status = "done"
+    AND (? = 0 OR sr.service_id = ?)
 ');
-$stmt->bind_param('ii', $provider_id, $provider_id);
+$stmt->bind_param('iiii', $provider_id, $provider_id, $service_id, $service_id);
 $stmt->execute();
 $summary = $stmt->get_result()->fetch_assoc();
 $stmt->close();
@@ -76,10 +81,11 @@ $stmt = $conn->prepare('
     AND sr.status = "done"
     AND TRIM(COALESCE(r.review, "")) <> ""
     AND r.review_hidden = 0
+    AND (? = 0 OR sr.service_id = ?)
   ORDER BY r.created_at DESC
   LIMIT 10
 ');
-$stmt->bind_param('ii', $provider_id, $provider_id);
+$stmt->bind_param('iiii', $provider_id, $provider_id, $service_id, $service_id);
 $stmt->execute();
 $result = $stmt->get_result();
 

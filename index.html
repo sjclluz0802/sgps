@@ -741,7 +741,7 @@
         <!-- Tabs -->
         <div class="tabs" id="ms-tabs">
           <button class="tab-btn active" id="ms-tab-btn-requests" onclick="switchMyServicesTab('requests')">Incoming Requests</button>
-          <button class="tab-btn" id="ms-tab-btn-listing" onclick="switchMyServicesTab('listing')">My Listing</button>
+          <button class="tab-btn" id="ms-tab-btn-listing" onclick="switchMyServicesTab('listing')">My Services</button>
         </div>
 
         <!-- Incoming Requests Tab -->
@@ -771,7 +771,7 @@
           </div>
         </div>
 
-        <!-- My Listing Tab: your listing first, edit second -->
+        <!-- My Services tab: your listings first, edit second (several services per account) -->
         <div class="tab-content" id="ms-tab-listing">
           <div class="my-listing">
 
@@ -801,12 +801,11 @@
                   <textarea id="svc-desc" rows="5" placeholder="Describe your service, experience, and what residents can request from you..."></textarea>
                 </div>
                 <div class="form-group road-pin">
-          <label>LOCATION FOR DIRECTIONS <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <label>LOCATION FOR DIRECTIONS <span class="req-mark">(REQUIRED)</span></label>
           <div class="road-pin-row">
-            <span class="road-pin-text" id="svc-pin-text">Not set yet. Without a pin, residents won’t see a Directions button.</span>
+            <span class="road-pin-text" id="svc-pin-text">Not set yet. Tap “Set on map” and pick your street so residents can get directions.</span>
             <div class="road-pin-buttons">
               <button type="button" class="btn btn-outline btn-sm" onclick="openRoadPinPicker('svc')">Set on map</button>
-              <button type="button" class="btn btn-outline btn-sm" id="svc-pin-clear" onclick="clearRoadPin('svc')" hidden>Remove</button>
             </div>
           </div>
           <div class="road-pin-map" id="svc-pin-map" hidden>
@@ -1928,12 +1927,11 @@
         <div class="form-group"><label>CATEGORY</label><select id="ls-cat"><option value="">Select category...</option></select></div>
         <div class="form-group full"><label>DESCRIPTION</label><textarea id="ls-desc" placeholder="Describe your service..."></textarea></div>
         <div class="form-group full road-pin">
-          <label>LOCATION FOR DIRECTIONS <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <label>LOCATION FOR DIRECTIONS <span class="req-mark">(REQUIRED)</span></label>
           <div class="road-pin-row">
-            <span class="road-pin-text" id="ls-pin-text">Not set yet. Without a pin, residents won’t see a Directions button.</span>
+            <span class="road-pin-text" id="ls-pin-text">Not set yet. Tap “Set on map” and pick your street so residents can get directions.</span>
             <div class="road-pin-buttons">
               <button type="button" class="btn btn-outline btn-sm" onclick="openRoadPinPicker('ls')">Set on map</button>
-              <button type="button" class="btn btn-outline btn-sm" id="ls-pin-clear" onclick="clearRoadPin('ls')" hidden>Remove</button>
             </div>
           </div>
           <div class="road-pin-map" id="ls-pin-map" hidden>
@@ -2034,12 +2032,11 @@
             placeholder="Describe your business..."></textarea>
         </div>
         <div class="form-group full road-pin">
-          <label>LOCATION FOR DIRECTIONS <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <label>LOCATION FOR DIRECTIONS <span class="req-mark">(REQUIRED)</span></label>
           <div class="road-pin-row">
-            <span class="road-pin-text" id="biz-pin-text">Not set yet. Without a pin, residents won’t see a Directions button.</span>
+            <span class="road-pin-text" id="biz-pin-text">Not set yet. Tap “Set on map” and pick your street so residents can get directions.</span>
             <div class="road-pin-buttons">
               <button type="button" class="btn btn-outline btn-sm" onclick="openRoadPinPicker('biz')">Set on map</button>
-              <button type="button" class="btn btn-outline btn-sm" id="biz-pin-clear" onclick="clearRoadPin('biz')" hidden>Remove</button>
             </div>
           </div>
           <div class="road-pin-map" id="biz-pin-map" hidden>

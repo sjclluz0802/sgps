@@ -10,6 +10,8 @@ if($_SERVER['REQUEST_METHOD'] !== 'POST'){
 }
 
 require_once '../config/db.php';
+require_once __DIR__ . '/../config/schema.php';
+sgpsEnsureServiceIdColumn($conn);
 require_once __DIR__ . '/../config/notifications.php';
 
 if(empty($_SESSION['user_id'])){
@@ -118,26 +120,21 @@ try {
     service requests only. Each completed request can contribute at most
     one rating because ratings.request_id is unique.
   */
+  /* Keep the stored rating of the service this job was for up to date
+     (pages compute it live as well). */
   $stmt = $conn->prepare('
-    SELECT COALESCE(AVG(r.stars), 0) AS avg_rating
-    FROM ratings r
-    JOIN service_requests sr
-      ON sr.id = r.request_id
-    WHERE r.provider_id = ?
-      AND sr.provider_id = ?
-      AND sr.status = "done"
+    UPDATE service_profiles sp
+    JOIN service_requests job ON job.service_id = sp.id AND job.id = ?
+    SET sp.rating = COALESCE((
+      SELECT ROUND(AVG(r.stars), 2)
+      FROM ratings r
+      JOIN service_requests sr ON sr.id = r.request_id
+      WHERE sr.service_id = sp.id AND sr.status = "done"
+    ), 0)
   ');
-  $stmt->bind_param('ii', $provider_id, $provider_id);
-  $stmt->execute();
-  $row = $stmt->get_result()->fetch_assoc();
-  $stmt->close();
-
-  $newRating = round((float)($row['avg_rating'] ?? 0), 2);
-
-  $stmt = $conn->prepare('UPDATE service_profiles SET rating = ? WHERE user_id = ?');
-  $stmt->bind_param('di', $newRating, $provider_id);
+  $stmt->bind_param('i', $request_id);
   if(!$stmt->execute()){
-    throw new Exception('Provider rating update failed.');
+    throw new Exception('Service rating update failed.');
   }
   $stmt->close();
 

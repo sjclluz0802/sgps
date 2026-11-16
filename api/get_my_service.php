@@ -1,7 +1,7 @@
 <?php
 /*
-  Returns the signed-in user's own service listing (if any), with its
-  approval status, so My Services can show "Approved / Pending / Not
+  Returns the signed-in user's own service listings (an account can list
+  several services, up to SGPS_MAX_SERVICES), each with its approval status, so My Services can show "Approved / Pending / Not
   approved" and pre-fill the edit form.
 
   Also re-reads the account role from the database, so a listing approved
@@ -31,6 +31,11 @@ $stmt->close();
 $role = $userRow['role'] ?? 'resident';
 $_SESSION['role'] = $role;
 
+require_once __DIR__ . '/../config/schema.php';
+sgpsEnsureServiceIdColumn($conn);
+
+/* All of this account's services (several are allowed), oldest first.
+   Rating and jobs done count only the requests made for that service. */
 $stmt = $conn->prepare("
   SELECT
     s.id,
@@ -47,24 +52,34 @@ $stmt = $conn->prepare("
       SELECT ROUND(AVG(r.stars), 2)
       FROM ratings r
       JOIN service_requests rq ON rq.id = r.request_id
-      WHERE r.provider_id = s.user_id AND rq.provider_id = s.user_id AND rq.status = 'done'
+      WHERE rq.service_id = s.id AND rq.status = 'done'
     ), 0) AS rating,
-    (SELECT COUNT(*) FROM ratings r WHERE r.provider_id = s.user_id) AS rating_count,
-    (SELECT COUNT(*) FROM service_requests rq WHERE rq.provider_id = s.user_id AND rq.status = 'done') AS total_jobs
+    (
+      SELECT COUNT(*)
+      FROM ratings r
+      JOIN service_requests rq ON rq.id = r.request_id
+      WHERE rq.service_id = s.id AND rq.status = 'done'
+    ) AS rating_count,
+    (SELECT COUNT(*) FROM service_requests rq WHERE rq.service_id = s.id AND rq.status = 'done') AS total_jobs,
+    (SELECT COUNT(*) FROM service_requests rq WHERE rq.service_id = s.id AND rq.status IN ('pending','confirmed')) AS open_requests
   FROM service_profiles s
   WHERE s.user_id = ?
-  ORDER BY s.id DESC
-  LIMIT 1
+  ORDER BY s.id ASC
 ");
 $stmt->bind_param('i', $userId);
 $stmt->execute();
-$listing = $stmt->get_result()->fetch_assoc();
+$result = $stmt->get_result();
+$listings = [];
+while($row = $result->fetch_assoc()){
+  $listings[] = $row;
+}
 $stmt->close();
 
 echo json_encode([
   'success' => true,
   'role' => $role,
-  'listing' => $listing ?: null
+  'listings' => $listings,
+  'max_services' => SGPS_MAX_SERVICES
 ]);
 
 $conn->close();

@@ -1800,10 +1800,24 @@ function roadPinText(key){
   if(text){
     text.innerHTML = pin
       ? `${icon('map-pin')} Pinned: <strong>${escapeHTML(pin.label)}</strong>`
-      : 'Not set yet. Without a pin, residents won’t see a Directions button.';
+      : 'Not set yet. Tap “Set on map” and pick your street so residents can get directions.';
     text.classList.toggle('is-set', !!pin);
+    if(pin) text.closest('.road-pin')?.classList.remove('pin-missing');
   }
   if(clearBtn) clearBtn.hidden = !pin;
+}
+
+/* The location pin is required on every listing form. Returns false (and
+   points the owner to the field) when no street has been pinned yet. */
+function requireRoadPin(key){
+  if(roadPins[key]) return true;
+  const field = document.getElementById(key + '-pin-text')?.closest('.road-pin');
+  if(field){
+    field.classList.add('pin-missing');
+    field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  showToast('Please set your location on the map.');
+  return false;
 }
 
 /* Shows a saved pin (e.g. when editing) without opening the map. */
@@ -1829,6 +1843,7 @@ function getRoadPin(key){
 
 function clearRoadPin(key){
   setRoadPinValue(key, null, null);
+  document.getElementById(key + '-pin-text')?.closest('.road-pin')?.classList.remove('pin-missing');
 }
 
 function placeRoadPin(key, lat, lng){

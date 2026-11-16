@@ -72,12 +72,26 @@ if(strlen($notes) > 1000){
   exit;
 }
 
-$stmt = $conn->prepare('SELECT u.id, s.title, s.availability FROM users u JOIN service_profiles s ON s.user_id = u.id WHERE u.id = ? AND u.role = "provider" AND u.status = "active" AND s.verification_status = "approved" LIMIT 1');
-$stmt->bind_param('i', $provider_id);
+require_once __DIR__ . '/../config/schema.php';
+sgpsEnsureServiceIdColumn($conn);
+
+/* The service the resident picked. A provider can list several services;
+   without service_id the provider's first approved service is used. */
+$service_id = (int)($data['service_id'] ?? 0);
+$stmt = $conn->prepare('
+  SELECT u.id, s.id AS service_id, s.title, s.availability
+  FROM users u
+  JOIN service_profiles s ON s.user_id = u.id
+  WHERE u.id = ? AND u.role = "provider" AND u.status = "active"
+    AND s.verification_status = "approved"
+    AND (? = 0 OR s.id = ?)
+  ORDER BY s.id ASC
+  LIMIT 1
+');
+$stmt->bind_param('iii', $provider_id, $service_id, $service_id);
 $stmt->execute();
 $provider = $stmt->get_result()->fetch_assoc();
 $stmt->close();
-
 if(!$provider){
   http_response_code(400);
   echo json_encode(['success' => false, 'error' => 'Selected provider is not available.']);
@@ -91,8 +105,9 @@ if($provider['availability'] === 'offline'){
 }
 
 $service_type = $provider['title'];
-$stmt = $conn->prepare('INSERT INTO service_requests (requester_id, provider_id, service_type, preferred_date, preferred_time, notes, status) VALUES (?, ?, ?, ?, ?, ?, "pending")');
-$stmt->bind_param('iissss', $requester_id, $provider_id, $service_type, $preferred_date, $preferred_time_db, $notes);
+$service_id = (int)$provider['service_id'];
+$stmt = $conn->prepare('INSERT INTO service_requests (requester_id, provider_id, service_id, service_type, preferred_date, preferred_time, notes, status) VALUES (?, ?, ?, ?, ?, ?, ?, "pending")');
+$stmt->bind_param('iiissss', $requester_id, $provider_id, $service_id, $service_type, $preferred_date, $preferred_time_db, $notes);
 
 if($stmt->execute()){
   $requestId = (int)$stmt->insert_id;
