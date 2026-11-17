@@ -132,7 +132,7 @@ function fillCategorySelects(){
   fillCategorySelect('biz-category', offered('business'), 'Select category...');
 }
 
-/* Icon and colour for each business category (Local Businesses cards). */
+/* Icon and colour for each business category (Internal Businesses cards). */
 function businessCategoryStyle(category){
   const styles = {
     'Sari-Sari Store':        {key:'sari',    icon:'shopping-bag'},
@@ -6351,7 +6351,7 @@ function removeMyListing(id){
 function removeMyBusiness(id, name){
   showConfirm(
     'Remove Business',
-    `Remove "${name}" from Local Businesses? You can list it again later.`,
+    `Remove "${name}" from Internal Businesses? You can list it again later.`,
     async () => {
       try {
         const data = await postJSON('api/remove_my_business.php', { id });

@@ -258,7 +258,7 @@ if($logResult){
 }
 
 
-/* Recent Local Businesses */
+/* Recent Internal Businesses */
 
 $bizResult = $conn->query("
   SELECT

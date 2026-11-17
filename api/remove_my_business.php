@@ -21,7 +21,7 @@ function sgpsFail(int $code, string $message){
 }
 
 $data = json_decode(file_get_contents('php://input'), true) ?: [];
-/* Local Businesses → Remove (the business owner, on their own card). */
+/* Internal Businesses → Remove (the business owner, on their own card). */
 if(empty($_SESSION['user_id'])) sgpsFail(401, 'Not logged in.');
 $userId = (int)$_SESSION['user_id'];
 $businessId = (int)($data['id'] ?? 0);

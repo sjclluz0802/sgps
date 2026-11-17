@@ -225,7 +225,7 @@ if(
 ){
   $notificationTitle = 'Business Listing Approved';
   $notificationMessage =
-    "Your business listing \"{$business['business_name']}\" has been approved and is now visible in Local Businesses.";
+    "Your business listing \"{$business['business_name']}\" has been approved and is now visible in Internal Businesses.";
 }
 elseif(
   $previousStatus === 'pending' &&
@@ -241,7 +241,7 @@ elseif(
 ){
   $notificationTitle = 'Business Listing Disabled';
   $notificationMessage =
-    "Your business listing \"{$business['business_name']}\" has been disabled and will no longer appear in Local Businesses.";
+    "Your business listing \"{$business['business_name']}\" has been disabled and will no longer appear in Internal Businesses.";
 }
 elseif(
   $previousStatus === 'rejected' &&

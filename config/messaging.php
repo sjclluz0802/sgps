@@ -5,7 +5,7 @@
   Residents and providers can start a conversation only with:
     1. the HOA Office (admin accounts)
     2. approved service providers   (already public in Find Services)
-    3. owners of approved businesses (already public in Local Businesses)
+    3. owners of approved businesses (already public in Internal Businesses)
     4. anyone they already have a conversation or service request with
 
   So a resident cannot browse or message every other resident.
