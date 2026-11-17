@@ -4847,7 +4847,7 @@ async function submitRequest(){
   }
 
   if(!preferred_time){
-    showToast('Please select your preferred time.');
+    showToast('Please choose a time on the wheel.');
     return;
   }
 
@@ -6010,7 +6010,6 @@ function switchMyServicesTab(tab){
   document.getElementById('ms-tab-' + tab).classList.add('active');
   document.getElementById('ms-tab-btn-' + tab).classList.add('active');
   if(tab === 'requests') loadIncomingRequests();
-  if(tab === 'schedule') loadMySchedule();
 }
 
 function openRequestFor(user_id, provider_name, service_title, service_id = 0){
@@ -6022,8 +6021,8 @@ function openRequestFor(user_id, provider_name, service_title, service_id = 0){
   document.getElementById('req-provider-display').dataset.providerId = user_id;
   document.getElementById('req-provider-display').dataset.serviceId = Number(service_id) || 0;
   openModal('request-modal');
-  /* The calendar shows only the provider's free days and times (js/schedule.js);
-     past days and, for today, times that have passed cannot be picked. */
+  /* Calendar and scroll-wheel time picker (js/schedule.js): past days,
+     times that have passed today and times near another booking can't be picked. */
   loadRequestCalendar(user_id);
 }
 
@@ -6171,7 +6170,6 @@ function openProviderDetail(p){
 
   openModal('provider-detail');
   loadProviderReviews(Number(p.user_id), Number(p.id));
-  loadProviderScheduleSection(Number(p.user_id));
 }
 
 /* ── PHONE TABLES ─────────────────────────────────────────────────────────

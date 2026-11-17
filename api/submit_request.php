@@ -104,9 +104,10 @@ if($provider['availability'] === 'offline'){
   exit;
 }
 
-/* The provider's schedule: working day, working hours, not already booked. */
+/* Not more than 3 months ahead, and not within 30 minutes of another
+   pending or confirmed request for this provider (config/schedule.php). */
 require_once __DIR__ . '/../config/schedule.php';
-$slotProblem = sgpsCheckScheduleSlot($conn, $provider_id, $preferred_date, $preferred_time);
+$slotProblem = sgpsCheckRequestTime($conn, $provider_id, $preferred_date, $preferred_time);
 if($slotProblem !== null){
   http_response_code(400);
   echo json_encode(['success' => false, 'error' => $slotProblem]);

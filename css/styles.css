@@ -6486,7 +6486,7 @@ input.as-text:disabled {
   font-size: 16px;
 }
 
-/* ── PROVIDER SCHEDULE CALENDAR (js/schedule.js) ── */
+/* ── REQUEST A SERVICE: CALENDAR + SCROLL-WHEEL TIME PICKER (js/schedule.js) ── */
 .cal { border: 1px solid #e3e8e1; border-radius: 12px; padding: 12px; background: #fff; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .cal-head strong { font-size: 14px; color: var(--green-dark); }
@@ -6499,76 +6499,44 @@ input.as-text:disabled {
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .cal-dow { font-size: 10.5px; font-weight: 700; color: #94a3b8; text-align: center; padding: 2px 0; letter-spacing: .04em; }
 .cal-d {
-  height: 34px; border: 0; border-radius: 8px; position: relative;
+  height: 32px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; color: #1f2937;
   display: flex; align-items: center; justify-content: center;
   font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
 }
-.cal-d:disabled { cursor: default; }
-.cal-d.work   { background: #dcfce7; color: #166534; }
-.cal-d.booked { background: #fef3c7; color: #92400e; }
-.cal-d.off    { background: #f1f5f9; color: #94a3b8; text-decoration: line-through; }
-.cal-d.full   { background: #f8fafc; color: #cbd5e1; }
-.cal-d.none   { background: #f8fafc; color: #cbd5e1; }
-.cal-d.past   { opacity: .45; }
-.cal-d.sel    { outline: 2px solid var(--green-dark); outline-offset: 1px; }
-.cal-d.today::after {
-  content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
-  width: 4px; height: 4px; border-radius: 50%; background: currentColor;
-}
-.cal-d:not(:disabled):hover { filter: brightness(.96); }
-.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 11.5px; color: var(--mid-gray); }
-.cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.cal-legend .lg-work { background: #dcfce7; }
-.cal-legend .lg-booked { background: #fef3c7; }
-.cal-legend .lg-off { background: #e2e8f0; }
-.cal-day-info { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #f6f8f4; font-size: 12.5px; color: #334155; line-height: 1.55; }
-.cal-booked-text { color: #92400e; }
-.cal-jobs { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.cal-jobs li { font-size: 12.5px; }
-.cal-jobs-none { margin-top: 4px; color: var(--mid-gray); }
-.cal-job-status { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
-.cal-job-pending { background: #fef3c7; color: #92400e; }
-.cal-job-confirmed { background: #dcfce7; color: #166534; }
-.cal-off-form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.cal-off-form input { flex: 1 1 160px; min-width: 0; padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font: inherit; font-size: 12.5px; background: #fff; }
-.cal-off-reason { margin-top: 4px; color: var(--mid-gray); }
-.cal-off-btn { margin-top: 8px; }
+.cal-d:not(:disabled):not(.sel):hover { border-color: #86efac; background: #f0fdf4; }
+.cal-d.past { color: #cbd5e1; background: #f8fafc; border-color: #f1f5f9; cursor: default; }
+.cal-d.today { border-color: #16a34a; color: #166534; }
+.cal-d.sel { background: var(--green-dark); border-color: var(--green-dark); color: #fff; }
 .sched-note { font-size: 12.5px; color: var(--mid-gray); background: var(--off-white); padding: 10px 12px; border-radius: var(--radius-sm); line-height: 1.5; }
-
-/* Request a Service: calendar + time list */
 #req-cal { margin-bottom: 10px; }
-.req-time-select { width: 100%; }
 
-/* My Services → My Schedule */
-.ms-sched-wrap { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
-.ms-sched-wrap > .panel { margin: 0; }
-.ms-sched-body { padding: 12px 18px 16px; }
-.ms-sched-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
-.ms-sched-subtitle { font-size: 11px; font-weight: 700; color: var(--mid-gray); letter-spacing: .06em; margin: 14px 0 6px; }
-.sched-row { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
-.sched-row:last-child { border-bottom: 0; }
-.sched-row label { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #1f2937; cursor: pointer; }
-.sched-times { display: flex; align-items: center; gap: 8px; color: var(--mid-gray); }
-.sched-times select { flex: 1; min-width: 0; padding: 6px 8px; font-size: 12.5px; }
-.sched-off-text { display: none; color: #94a3b8; font-style: italic; }
-.sched-row.is-off .sched-times { display: none; }
-.sched-row.is-off .sched-off-text { display: block; }
-.offlist { display: flex; flex-direction: column; gap: 6px; }
-.offlist-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; border-radius: 8px; padding: 7px 10px; font-size: 12.5px; }
-.offlist-item em { color: #94a3b8; }
-.offlist-remove { border: 0; background: none; color: #b91c1c; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-@media (max-width: 900px) {
-  .ms-sched-wrap { grid-template-columns: 1fr; }
+.time-wheel { border: 1px solid #e3e8e1; border-radius: 12px; background: #fff; padding: 10px 14px 6px; }
+.time-wheel-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--mid-gray); margin-bottom: 4px; }
+.time-wheel-top b { color: var(--green-dark); font-size: 15px; white-space: nowrap; }
+.time-wheel-body {
+  position: relative; display: grid; grid-template-columns: 1fr 18px 1fr 1fr; align-items: stretch;
+  height: 180px;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+          mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
 }
+.time-wheel-band { position: absolute; left: 0; right: 0; top: 72px; height: 36px; background: #dcfce7; border-radius: 8px; pointer-events: none; }
+.wheel-colon { position: relative; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--green-dark); }
+.wheel-col {
+  position: relative; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none;
+  overscroll-behavior: contain; outline: none; border-radius: 8px;
+}
+.wheel-col::-webkit-scrollbar { display: none; }
+.wheel-col:focus-visible { box-shadow: inset 0 0 0 2px #86efac; }
+.wheel-pad { height: 72px; }
+.wheel-item {
+  height: 36px; line-height: 36px; text-align: center; scroll-snap-align: center;
+  font-size: 17px; font-weight: 600; color: #1f2937; cursor: pointer; user-select: none;
+}
+.wheel-item.is-picked { color: var(--green-dark); font-size: 20px; font-weight: 700; }
+.wheel-item.is-off { color: #cbd5e1; text-decoration: line-through; font-weight: 500; cursor: not-allowed; }
 @media (max-width: 480px) {
-  .sched-row { grid-template-columns: 1fr; gap: 6px; }
   .cal { padding: 10px 8px; }
   .cal-grid { gap: 3px; }
-  .cal-d { height: 32px; }
+  .time-wheel { padding: 8px 10px 4px; }
+  .time-wheel-top { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
-
-/* Service Provider Details: working hours on one line */
-.pd-hours { font-size: 13px; color: #334155; background: var(--off-white); padding: 10px 12px; border-radius: var(--radius-sm); line-height: 1.6; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-.pd-hours strong { color: var(--green-dark); margin-right: 3px; }
-.pd-hours-sep { color: #94a3b8; }
-.pd-hours-muted { color: var(--mid-gray); }

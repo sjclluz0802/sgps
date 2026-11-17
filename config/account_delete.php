@@ -62,15 +62,10 @@ function sgpsAnonymizeUser(mysqli $conn, int $userId): bool {
   $photos = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
   $stmt->close();
 
-  require_once __DIR__ . '/schedule.php';
-  sgpsEnsureScheduleTables($conn);
-
   $conn->begin_transaction();
   try {
     $queries = [
       'DELETE FROM service_profiles WHERE user_id = ?',
-      'DELETE FROM provider_schedules WHERE user_id = ?',
-      'DELETE FROM provider_days_off WHERE user_id = ?',
       'DELETE FROM businesses WHERE owner_user_id = ?',
       'DELETE FROM notifications WHERE user_id = ?',
       'UPDATE ratings SET review = NULL WHERE rater_id = ?',
