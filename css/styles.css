@@ -6566,3 +6566,9 @@ input.as-text:disabled {
   .cal-grid { gap: 3px; }
   .cal-d { height: 32px; }
 }
+
+/* Service Provider Details: working hours on one line */
+.pd-hours { font-size: 13px; color: #334155; background: var(--off-white); padding: 10px 12px; border-radius: var(--radius-sm); line-height: 1.6; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.pd-hours strong { color: var(--green-dark); margin-right: 3px; }
+.pd-hours-sep { color: #94a3b8; }
+.pd-hours-muted { color: var(--mid-gray); }

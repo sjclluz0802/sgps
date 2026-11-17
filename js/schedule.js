@@ -1,7 +1,8 @@
 /* ── PROVIDER SCHEDULE CALENDAR ────────────────────────────────────────────
    Providers set weekly working hours and days off (My Services → My
-   Schedule). Residents see the same calendar in the provider details and
-   pick a free day and time when they request a service.
+   Schedule). Residents see the working hours as one line in the provider
+   details, and a calendar to pick a free day and time when they request
+   a service.
 
    - Green: working day. Yellow: some times already booked.
      Gray, crossed out: day off. Faded: not working, past, or full.
@@ -154,24 +155,44 @@ function showCalendarDayInfo(cal){
   if(cal.mode === 'own') wireOwnDayExtras(cal, info);
 }
 
-/* ── RESIDENT: Service Provider Details ──────────────────────────────── */
+/* ── RESIDENT: Service Provider Details ──────────────────────────────
+   Only a short working-hours line here; the calendar is shown when the
+   resident requests the service. */
+const SCHED_LINE_ORDER = [1, 2, 3, 4, 5, 6, 0];   // Monday first
+
+/* "Mon–Fri 8:00 AM – 5:00 PM · Sat 8:00 AM – 12:00 PM" */
+function weeklyHoursLine(weekly){
+  const groups = [];
+  for(const dow of SCHED_LINE_ORDER){
+    const h = weekly[dow] || weekly[String(dow)];
+    const last = groups[groups.length - 1];
+    if(h && last && last.end === h.end && last.start === h.start && last.lastIdx === SCHED_LINE_ORDER.indexOf(dow) - 1){
+      last.to = dow; last.lastIdx++;
+    } else if(h){
+      groups.push({ from: dow, to: dow, start: h.start, end: h.end, lastIdx: SCHED_LINE_ORDER.indexOf(dow) });
+    }
+  }
+  return groups.map(g => {
+    const days = g.from === g.to ? SCHED_DOW[g.from] : `${SCHED_DOW[g.from]}–${SCHED_DOW[g.to]}`;
+    return `<span class="pd-hours-item"><strong>${days}</strong> ${escapeHTML(sched12(g.start))} – ${escapeHTML(sched12(g.end))}</span>`;
+  }).join('<span class="pd-hours-sep">·</span>');
+}
+
 async function loadProviderScheduleSection(providerId){
   const box = document.getElementById('pd-schedule');
   if(!box) return;
   const key = String(providerId);
   box.dataset.providerId = key;
-  box.innerHTML = '<div class="sched-note">Loading schedule…</div>';
+  box.innerHTML = '<span class="pd-hours-muted">Loading…</span>';
   try {
     const sched = await fetchProviderSchedule(providerId);
     if(box.dataset.providerId !== key) return;
-    if(!sched.has_schedule){
-      box.innerHTML = '<div class="sched-note">No schedule set yet. You can request any day; the provider confirms if they can make it.</div>';
-      return;
-    }
-    const t = new Date();
-    renderScheduleCalendar({ el: box, sched, year: t.getFullYear(), month: t.getMonth(), selected: null, mode: 'view' });
+    const weekly = sched.weekly || {};
+    box.innerHTML = Object.keys(weekly).length
+      ? weeklyHoursLine(weekly)
+      : '<span class="pd-hours-muted">No working hours set yet. The provider confirms each request.</span>';
   } catch(err){
-    if(box.dataset.providerId === key) box.innerHTML = '<div class="sched-note">Unable to load the schedule.</div>';
+    if(box.dataset.providerId === key) box.innerHTML = '<span class="pd-hours-muted">Unable to load the working hours.</span>';
   }
 }
 
