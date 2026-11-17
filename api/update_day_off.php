@@ -29,7 +29,7 @@ if(($_SESSION['role'] ?? '') !== 'provider'){
   exit;
 }
 
-sgpsEnsureScheduleTables($conn);
+sgpsEnsureDaysOffTable($conn);
 $userId = (int)$_SESSION['user_id'];
 $data = json_decode(file_get_contents('php://input'), true) ?: [];
 $action = (string)($data['action'] ?? '');
@@ -44,9 +44,9 @@ if(!$d || $d->format('Y-m-d') !== $date){
 }
 
 if($action === 'add'){
-  if($date < date('Y-m-d')){
+  if($date < date('Y-m-d') || $date > date('Y-m-d', strtotime('+' . SGPS_DAYS_AHEAD . ' days'))){
     http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Please pick today or a later date.']);
+    echo json_encode(['success' => false, 'error' => 'Please pick a date from today up to 3 months ahead.']);
     exit;
   }
   if(mb_strlen($reason) > 100) $reason = mb_substr($reason, 0, 100);

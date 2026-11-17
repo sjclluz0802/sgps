@@ -3,11 +3,10 @@
    ahead) and a time on three scroll wheels: hour, minutes (5-minute steps)
    and AM/PM.
 
-   A time is grayed out (struck through) and can't be picked when:
-   - the date is today and the time has already passed, or
-   - it is less than 30 minutes from another pending or confirmed request
-     for the same provider (only the time is known, never who booked it).
-   The server checks the same rules again (config/schedule.php). */
+   When the date is today, times that have already passed are grayed out
+   (struck through) and can't be picked. Days the provider marked as a day
+   off (My Services → My Schedule) are faded and crossed out on the
+   calendar. The server checks both again (api/submit_request.php). */
 
 const SCHED_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SCHED_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -28,70 +27,68 @@ function schedLongDate(ds){
 /* State of the open Request a Service window. */
 const reqPicker = { data: null, providerKey: '', cal: null, date: '', time: null };
 
-async function loadRequestCalendar(providerId){
-  const calBox = document.getElementById('req-cal');
-  const wheelBox = document.getElementById('req-wheel');
+const SCHED_DAYS_AHEAD = 92;                   // same as SGPS_DAYS_AHEAD on the server
+const SCHED_MINUTE_STEP = 5;
+
+function loadRequestCalendar(providerId){
   document.getElementById('req-date').value = '';
   document.getElementById('req-time').value = '';
-  reqPicker.data = null; reqPicker.date = ''; reqPicker.time = null;
+  const t = new Date();
+  const until = new Date(t.getFullYear(), t.getMonth(), t.getDate() + SCHED_DAYS_AHEAD);
+  reqPicker.data = { until: schedDateStr(until.getFullYear(), until.getMonth(), until.getDate()) };
+  reqPicker.date = ''; reqPicker.time = null;
   reqPicker.providerKey = String(providerId);
-  calBox.innerHTML = '<div class="sched-note">Loading…</div>';
-  wheelBox.innerHTML = '';
-  const key = reqPicker.providerKey;
-  try {
-    const res = await fetch(`api/get_booked_times.php?provider_id=${encodeURIComponent(providerId)}`);
-    const data = await res.json().catch(() => ({}));
-    if(!res.ok || !data.success) throw new Error(data.error || 'Unable to load.');
-    if(reqPicker.providerKey !== key) return;
-    reqPicker.data = data;
-    const t = new Date();
-    reqPicker.cal = { year: t.getFullYear(), month: t.getMonth() };
-    renderRequestCalendar();
-    wheelBox.innerHTML = '<div class="sched-note">Pick a date first, then scroll to choose a time.</div>';
-  } catch(err){
-    if(reqPicker.providerKey === key) calBox.innerHTML = '<div class="sched-note">Unable to load the calendar. Please close this window and try again.</div>';
-  }
+  reqPicker.cal = { year: t.getFullYear(), month: t.getMonth() };
+  reqPicker.daysOff = new Set();
+  renderRequestCalendar();
+  document.getElementById('req-wheel').innerHTML = '<div class="sched-note">Pick a date first, then scroll to choose a time.</div>';
+  loadRequestDaysOff(providerId);
 }
 
-/* After a failed request (e.g. someone booked that time first), reload. */
-async function refreshRequestCalendar(){
-  const providerId = document.getElementById('req-provider-display')?.dataset.providerId;
-  if(!providerId || !reqPicker.data) return;
+/* The provider's days off (dates only) are faded on the calendar. */
+async function loadRequestDaysOff(providerId){
+  const key = String(providerId);
   try {
-    const res = await fetch(`api/get_booked_times.php?provider_id=${encodeURIComponent(providerId)}`);
+    const res = await fetch(`api/get_days_off.php?provider_id=${encodeURIComponent(providerId)}`);
     const data = await res.json().catch(() => ({}));
-    if(!res.ok || !data.success) return;
-    reqPicker.data = data;
+    if(!res.ok || !data.success || reqPicker.providerKey !== key) return;
+    reqPicker.daysOff = new Set((data.days_off || []).map(d => d.date));
+    if(reqPicker.date && reqPicker.daysOff.has(reqPicker.date)){
+      reqPicker.date = ''; reqPicker.time = null;
+      document.getElementById('req-date').value = '';
+      document.getElementById('req-time').value = '';
+      document.getElementById('req-wheel').innerHTML = '<div class="sched-note">The provider is not available on that day. Please pick another date.</div>';
+    }
     renderRequestCalendar();
-    if(reqPicker.date) renderTimeWheel(true);
-  } catch(err){ /* keep the current view */ }
+  } catch(err){ /* the server still checks days off */ }
+}
+
+/* After a failed request, redraw so a time that has just passed is grayed out. */
+function refreshRequestCalendar(){
+  if(!reqPicker.data) return;
+  const providerId = document.getElementById('req-provider-display')?.dataset.providerId;
+  if(providerId) loadRequestDaysOff(providerId);
+  renderRequestCalendar();
+  if(reqPicker.date) renderTimeWheel(true);
 }
 
 /* ── Times ─────────────────────────────────────────────────────────── */
-function bookedMinutes(ds){
-  return (reqPicker.data?.booked || []).filter(b => b.date === ds).map(b => schedMinutes(b.time));
-}
-
-/* Is minute-of-day `t` blocked on date `ds`? Returns '' or the reason. */
+/* Is minute-of-day `t` blocked on date `ds`? Only times that have passed today are. */
 function timeBlocked(ds, t){
-  const gap = Number(reqPicker.data?.gap_minutes) || 30;
-  if(ds === schedToday()){
-    const now = new Date();
-    if(t <= now.getHours() * 60 + now.getMinutes()) return 'passed';
-  }
-  if(bookedMinutes(ds).some(b => Math.abs(t - b) < gap)) return 'booked';
-  return '';
+  if(ds !== schedToday()) return '';
+  const now = new Date();
+  return t <= now.getHours() * 60 + now.getMinutes() ? 'passed' : '';
 }
 
 function dayHasFreeTime(ds){
-  const step = Number(reqPicker.data?.minute_step) || 5;
+  const step = SCHED_MINUTE_STEP;
   for(let t = 0; t < 1440; t += step) if(!timeBlocked(ds, t)) return true;
   return false;
 }
 
 /* The closest free time at or after `t` (or before, if none after). */
 function nearestFreeTime(ds, t){
-  const step = Number(reqPicker.data?.minute_step) || 5;
+  const step = SCHED_MINUTE_STEP;
   t = Math.max(0, Math.min(1440 - step, Math.round(t / step) * step));
   for(let x = t; x < 1440; x += step) if(!timeBlocked(ds, x)) return x;
   for(let x = t - step; x >= 0; x -= step) if(!timeBlocked(ds, x)) return x;
@@ -117,12 +114,13 @@ function renderRequestCalendar(){
   for(let d = 1; d <= daysIn; d++){
     const ds = schedDateStr(cal.year, cal.month, d);
     const out = ds < today || ds > until;
-    const full = !out && !dayHasFreeTime(ds);
-    let cls = out || full ? 'past' : '';
+    const off = !out && reqPicker.daysOff && reqPicker.daysOff.has(ds);
+    const full = !out && !off && !dayHasFreeTime(ds);
+    let cls = out || full ? 'past' : off ? 'past off' : '';
     if(ds === today) cls += ' today';
     if(ds === reqPicker.date) cls += ' sel';
-    const label = out ? 'Not available' : full ? 'No free times left' : 'Available';
-    cells += `<button type="button" class="cal-d ${cls}" data-date="${ds}" ${out || full ? 'disabled' : ''} aria-label="${escapeHTML(schedLongDate(ds) + ', ' + label)}">${d}</button>`;
+    const label = out ? 'Not available' : off ? 'Provider’s day off' : full ? 'No free times left' : 'Available';
+    cells += `<button type="button" class="cal-d ${cls}" data-date="${ds}" ${out || off || full ? 'disabled' : ''} title="${escapeHTML(label)}" aria-label="${escapeHTML(schedLongDate(ds) + ', ' + label)}">${d}</button>`;
   }
 
   box.innerHTML = `
@@ -156,7 +154,7 @@ function selectRequestDate(ds){
 function renderTimeWheel(keepTime){
   const box = document.getElementById('req-wheel');
   const ds = reqPicker.date;
-  const step = Number(reqPicker.data?.minute_step) || 5;
+  const step = SCHED_MINUTE_STEP;
   let start = keepTime && reqPicker.time !== null ? reqPicker.time : 9 * 60;
   if(ds === schedToday() && !keepTime){
     const now = new Date();
@@ -237,7 +235,7 @@ function setWheelTime(t, smooth){
   if(value) value.textContent = sched12(t);
 
   const p = wheelParts(t);
-  const step = Number(reqPicker.data?.minute_step) || 5;
+  const step = SCHED_MINUTE_STEP;
   const free = x => !timeBlocked(ds, x);
   const anyIn = (from, to) => { for(let x = from; x < to; x += step) if(free(x)) return true; return false; };
 
@@ -284,4 +282,145 @@ function onWheelSettled(colEl){
   if(t === null) return;
   if(t === reqPicker.time && t === wanted) return;
   setWheelTime(t, true);
+}
+
+/* ── PROVIDER: My Services → My Schedule ─────────────────────────────
+   A month calendar of the provider's upcoming jobs (pending or confirmed
+   requests) and days off. Tapping a date shows that day's jobs and lets
+   the provider mark it as a day off (with an optional private reason) or
+   remove the day off. */
+const mySched = { data: null, year: 0, month: 0, selected: '' };
+
+async function loadMySchedule(){
+  const calBox = document.getElementById('my-schedule-cal');
+  if(!calBox) return;
+  if(!mySched.data) calBox.innerHTML = '<div class="sched-note">Loading…</div>';
+  try {
+    const res = await fetch('api/get_my_schedule.php');
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.success) throw new Error(data.error || 'Unable to load your schedule.');
+    mySched.data = data;
+    if(!mySched.year){ const t = new Date(); mySched.year = t.getFullYear(); mySched.month = t.getMonth(); }
+    renderMyScheduleCalendar();
+    renderDaysOffList();
+  } catch(err){
+    calBox.innerHTML = `<div class="sched-note">${escapeHTML(err.message)}</div>`;
+  }
+}
+
+function renderMyScheduleCalendar(){
+  const box = document.getElementById('my-schedule-cal');
+  const data = mySched.data;
+  const today = data.today || schedToday();
+  const until = data.until || today;
+  const [ty, tm] = today.split('-').map(Number);
+  const [uy, um] = until.split('-').map(Number);
+  const cur = mySched.year * 12 + mySched.month;
+  const min = ty * 12 + (tm - 1);
+  const max = uy * 12 + (um - 1);
+  const offSet = new Set((data.days_off || []).map(o => o.date));
+  const jobsOn = ds => (data.jobs || []).filter(j => j.date === ds);
+
+  const first = new Date(mySched.year, mySched.month, 1).getDay();
+  const daysIn = new Date(mySched.year, mySched.month + 1, 0).getDate();
+  let cells = SCHED_DOW.map(d => `<div class="cal-dow">${d.toUpperCase()}</div>`).join('');
+  for(let i = 0; i < first; i++) cells += '<div></div>';
+  for(let d = 1; d <= daysIn; d++){
+    const ds = schedDateStr(mySched.year, mySched.month, d);
+    const out = ds < today || ds > until;
+    const off = offSet.has(ds);
+    const jobs = jobsOn(ds).length;
+    let cls = out ? 'past' : off ? 'off' : jobs ? 'booked' : '';
+    if(ds === today) cls += ' today';
+    if(ds === mySched.selected) cls += ' sel';
+    const label = out ? '' : off ? 'Day off' : jobs ? `${jobs} job${jobs === 1 ? '' : 's'}` : 'No jobs';
+    cells += `<button type="button" class="cal-d ${cls}" data-date="${ds}" ${out ? 'disabled' : ''} title="${escapeHTML(label)}" aria-label="${escapeHTML(schedLongDate(ds) + (label ? ', ' + label : ''))}">${d}${jobs && !off && !out ? '<span class="cal-dot"></span>' : ''}</button>`;
+  }
+
+  box.innerHTML = `
+    <div class="cal">
+      <div class="cal-head">
+        <strong>${SCHED_MONTHS[mySched.month]} ${mySched.year}</strong>
+        <div class="cal-nav">
+          <button type="button" data-nav="-1" aria-label="Previous month" ${cur <= min ? 'disabled' : ''}>‹</button>
+          <button type="button" data-nav="1" aria-label="Next month" ${cur >= max ? 'disabled' : ''}>›</button>
+        </div>
+      </div>
+      <div class="cal-grid">${cells}</div>
+      <div class="cal-legend">
+        <span><i class="lg-booked"></i>Has jobs</span>
+        <span><i class="lg-off"></i>Day off</span>
+      </div>
+      <div class="cal-day-info" ${mySched.selected ? '' : 'hidden'}></div>
+    </div>`;
+
+  box.querySelectorAll('[data-nav]').forEach(btn => btn.addEventListener('click', () => {
+    const idx = cur + Number(btn.dataset.nav);
+    mySched.year = Math.floor(idx / 12); mySched.month = idx % 12;
+    renderMyScheduleCalendar();
+  }));
+  box.querySelectorAll('.cal-d[data-date]').forEach(btn => btn.addEventListener('click', () => {
+    mySched.selected = btn.dataset.date;
+    renderMyScheduleCalendar();
+  }));
+  if(mySched.selected) renderMyDayInfo(offSet, jobsOn(mySched.selected));
+}
+
+function renderMyDayInfo(offSet, jobs){
+  const box = document.querySelector('#my-schedule-cal .cal-day-info');
+  const ds = mySched.selected;
+  if(!box || !ds) return;
+  const off = (mySched.data.days_off || []).find(o => o.date === ds);
+  let html = `<strong>${escapeHTML(schedLongDate(ds))}</strong>${off ? ' · <span class="cal-off-label">Day off</span>' : ''}`;
+  if(jobs.length){
+    html += '<ul class="cal-jobs">' + jobs.map(j =>
+      `<li><strong>${j.time ? escapeHTML(sched12(schedMinutes(j.time))) : 'No time'}</strong> ${escapeHTML(j.resident || 'Resident')} · ${escapeHTML(j.service || '')} <span class="cal-job-status cal-job-${escapeHTML(j.status || '')}">${escapeHTML(capitalize(j.status || ''))}</span></li>`
+    ).join('') + '</ul>';
+  } else {
+    html += '<div class="cal-jobs-none">No jobs on this day.</div>';
+  }
+  if(off){
+    html += `${off.reason ? `<div class="cal-off-reason">Reason: ${escapeHTML(off.reason)}</div>` : ''}
+      <button type="button" class="btn btn-outline btn-sm cal-off-btn" data-off-action="remove">Remove day off</button>`;
+  } else {
+    html += `<div class="cal-off-form">
+      <input type="text" maxlength="100" placeholder="Reason (optional, only you see it)" aria-label="Reason for the day off">
+      <button type="button" class="btn btn-outline btn-sm" data-off-action="add">Mark as day off</button>
+    </div>`;
+    if(jobs.length) html += '<div class="cal-off-warn">You have jobs on this day. Marking it as a day off does not cancel them; confirm or cancel them in Incoming Requests.</div>';
+  }
+  box.innerHTML = html;
+  box.hidden = false;
+  box.querySelectorAll('[data-off-action]').forEach(btn => btn.addEventListener('click', () => {
+    updateDayOff(btn.dataset.offAction, ds, box.querySelector('.cal-off-form input')?.value || '', btn);
+  }));
+}
+
+async function updateDayOff(action, date, reason, btn){
+  if(!setButtonLoading(btn, true, '⟳ Saving...')) return;
+  try {
+    const data = await postJSON('api/update_day_off.php', { action, date, reason });
+    showToast(data.message);
+    await loadMySchedule();
+  } catch(err){
+    showToast(err.message);
+  } finally {
+    setButtonLoading(btn, false);
+  }
+}
+
+function renderDaysOffList(){
+  const box = document.getElementById('my-days-off');
+  if(!box) return;
+  const list = mySched.data.days_off || [];
+  if(!list.length){
+    box.innerHTML = '<div class="sched-note">No days off yet. Tap a date on the calendar to mark it as a day off.</div>';
+    return;
+  }
+  box.innerHTML = list.map(o => `
+    <div class="offlist-item">
+      <span>${escapeHTML(schedLongDate(o.date))}${o.reason ? ` · <em>${escapeHTML(o.reason)}</em>` : ''}</span>
+      <button type="button" class="offlist-remove" data-date="${escapeHTML(o.date)}">Remove</button>
+    </div>`).join('');
+  box.querySelectorAll('.offlist-remove').forEach(btn => btn.addEventListener('click', () => updateDayOff('remove', btn.dataset.date, '', btn)));
 }

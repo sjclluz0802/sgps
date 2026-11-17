@@ -6010,6 +6010,7 @@ function switchMyServicesTab(tab){
   document.getElementById('ms-tab-' + tab).classList.add('active');
   document.getElementById('ms-tab-btn-' + tab).classList.add('active');
   if(tab === 'requests') loadIncomingRequests();
+  if(tab === 'schedule') loadMySchedule();
 }
 
 function openRequestFor(user_id, provider_name, service_title, service_id = 0){
