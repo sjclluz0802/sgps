@@ -10,7 +10,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" defer></script>
-<link rel="stylesheet" href="css/styles.css?v=20261118-daysoff">
+<link rel="stylesheet" href="css/styles.css?v=20261118-monthly">
 </head>
 <body>
 
@@ -1146,11 +1146,12 @@
       <div class="panel-header"><span class="panel-title">Requests by Category</span></div>
       <div class="panel-body" id="analytics-bars"></div>
     </div>
-    <div class="panel">
+    <div class="panel month-chart-panel">
       <div class="panel-header"><span class="panel-title" id="monthly-activity-title">Monthly Activity</span></div>
-      <div class="panel-body">
-        <div class="mini-chart" id="monthly-chart"></div>
-        <div class="chart-labels" id="monthly-labels"></div>
+      <div class="panel-body month-chart-body">
+        <div class="month-chart-summary" id="monthly-summary">Service requests made each month</div>
+        <div class="month-chart" id="monthly-chart"></div>
+        <div class="month-chart-labels" id="monthly-labels"></div>
       </div>
     </div>
   </div>
@@ -2490,7 +2491,7 @@
 <script src="js/algorithms.js?v=20261022-icons"></script>
 <script src="js/map.js?v=20261117-schedule"></script>
 <script src="js/schedule.js?v=20261118-daysoff"></script>
-<script src="js/admin.js?v=20261105-disable"></script>
+<script src="js/admin.js?v=20261118-monthly"></script>
 <script src="js/app.js?v=20261118-daysoff"></script>
 
 </body>

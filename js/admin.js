@@ -38,6 +38,7 @@ async function loadAnalytics(){
       '<p class="text-muted">Unable to load data. Please try again.</p>';
     document.getElementById('monthly-chart').innerHTML = '';
     document.getElementById('monthly-labels').innerHTML = '';
+    document.getElementById('monthly-summary').textContent = '';
     document.getElementById('lots-log-table').innerHTML =
       '<tr><td colspan="3" style="text-align:center;color:#b91c1c;padding:16px">Unable to load data. Please try again.</td></tr>';
     document.getElementById('biz-table').innerHTML =
@@ -207,21 +208,37 @@ function renderAnalyticsBars(categories){
   setTimeout(animateBars, 400);
 }
 
+/* Monthly Activity: service requests made each month of this year.
+   The count is shown on each bar; empty months show a thin line and "0",
+   months still to come are lighter, and the current month is darker. */
 function renderMonthlyChart(monthly){
-  const values = Array.from(
-    {length: 12},
-    (_, i) => Number(monthly?.[i]) || 0
-  );
-
+  const values = Array.from({length: 12}, (_, i) => Number(monthly?.[i]) || 0);
   const max = Math.max(...values, 1);
-  const labels = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+  const short = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const long = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const nowMonth = new Date().getMonth();
+  const total = values.reduce((a, b) => a + b, 0);
 
-  document.getElementById('monthly-chart').innerHTML = values.map((v,i) =>
-    `<div class="mini-bar" style="height:${Math.round((v/max)*56)+4}px" title="${labels[i]}: ${v} requests"></div>`
-  ).join('');
+  document.getElementById('monthly-summary').textContent =
+    `Service requests made each month · ${total.toLocaleString()} total this year`;
 
-  document.getElementById('monthly-labels').innerHTML = labels.map(l =>
-    `<div class="chart-label">${l}</div>`
+  document.getElementById('monthly-chart').innerHTML = values.map((v, i) => {
+    const pct = v ? Math.max(4, Math.round((v / max) * 100)) : 0;
+    const cls = [
+      'month-col',
+      i === nowMonth ? 'is-current' : '',
+      i > nowMonth ? 'is-future' : '',
+      v ? '' : 'is-empty'
+    ].filter(Boolean).join(' ');
+    const label = i > nowMonth ? `${long[i]}: not yet` : `${long[i]}: ${v} request${v === 1 ? '' : 's'}`;
+    return `<div class="${cls}" title="${label}" aria-label="${label}">
+      <span class="month-count">${i > nowMonth && !v ? '' : v}</span>
+      <div class="month-bar" style="height:${pct}%"></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('monthly-labels').innerHTML = short.map((l, i) =>
+    `<div class="month-label ${i === nowMonth ? 'is-current' : ''} ${i > nowMonth ? 'is-future' : ''}">${l}</div>`
   ).join('');
 }
 
