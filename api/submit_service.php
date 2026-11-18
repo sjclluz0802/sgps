@@ -234,7 +234,7 @@ if($existing){
     $message = 'Changes sent to the HOA for approval. Your listing is hidden until it is approved.';
   }
 
-  echo json_encode(['success' => true, 'status' => 'pending', 'message' => $message]);
+  echo json_encode(['success' => true, 'status' => 'pending', 'message' => $message, 'service_id' => $existingId]);
   $conn->close();
   exit;
 }
@@ -283,6 +283,7 @@ notifySGPSAdmins(
 echo json_encode([
   'success' => true,
   'status' => 'pending',
+  'service_id' => $serviceId,
   'message' => 'Service listing submitted. You can follow it in My Services while the HOA reviews it.'
 ]);
 

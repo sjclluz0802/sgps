@@ -64,12 +64,15 @@ function sgpsAnonymizeUser(mysqli $conn, int $userId): bool {
 
   require_once __DIR__ . '/schedule.php';
   sgpsEnsureDaysOffTable($conn);
+  require_once __DIR__ . '/documents.php';
+  sgpsEnsureDocumentsTable($conn);
 
   $conn->begin_transaction();
   try {
     $queries = [
       'DELETE FROM service_profiles WHERE user_id = ?',
       'DELETE FROM provider_days_off WHERE user_id = ?',
+      'DELETE FROM listing_documents WHERE owner_id = ?',
       'DELETE FROM businesses WHERE owner_user_id = ?',
       'DELETE FROM notifications WHERE user_id = ?',
       'UPDATE ratings SET review = NULL WHERE rater_id = ?',

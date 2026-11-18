@@ -45,6 +45,9 @@ $stmt->close();
 if(!$row) sgpsFail(404, 'Listing not found.');
 if($row['status'] === 'approved') sgpsFail(400, 'Disable this listing first, then delete it.');
 
+require_once __DIR__ . '/../config/documents.php';
+sgpsDeleteListingDocuments($conn, $type, $id);
+
 $stmt = $conn->prepare($type === 'service' ? 'DELETE FROM service_profiles WHERE id = ?' : 'DELETE FROM businesses WHERE id = ?');
 $stmt->bind_param('i', $id);
 $stmt->execute();

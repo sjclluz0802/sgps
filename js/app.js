@@ -1838,7 +1838,9 @@ async function loadAdminBusinesses(){
             b.contact_number || '—'
           );
 
-        const permitHtml = businessPermitHTML(b);
+        const docCount = Number(b.doc_count) || 0;
+        const permitHtml = businessPermitHTML(b) +
+          `<button type="button" class="admin-docs-link ${docCount ? '' : 'is-none'}" data-doc-type="business" data-doc-id="${Number(b.id)}" data-doc-name="${name}">${icon('paperclip')} ${docCount ? `${docCount} document${docCount === 1 ? '' : 's'}` : 'No documents'}</button>`;
 
 
         const status = ['approved','pending','rejected'].includes(b.status)
@@ -3103,7 +3105,8 @@ function renderBusinesses(){
           }
           ${
             Number(b.owner_user_id) === Number(currentUser.id)
-              ? `<button class="btn btn-outline btn-danger-outline business-remove-btn" data-id="${Number(b.id)}" data-name="${escapeBusinessHTML(b.business_name)}">Remove</button>`
+              ? `<button class="btn btn-outline business-docs-btn" data-id="${Number(b.id)}" data-name="${escapeBusinessHTML(b.business_name)}">${icon('paperclip')} Documents</button>
+                 <button class="btn btn-outline btn-danger-outline business-remove-btn" data-id="${Number(b.id)}" data-name="${escapeBusinessHTML(b.business_name)}">Remove</button>`
               : ''
           }
           ${
@@ -3126,6 +3129,9 @@ function renderBusinesses(){
   ));
   grid.querySelectorAll('.business-remove-btn').forEach(btn => btn.addEventListener('click', () =>
     removeMyBusiness(Number(btn.dataset.id), btn.dataset.name)
+  ));
+  grid.querySelectorAll('.business-docs-btn').forEach(btn => btn.addEventListener('click', () =>
+    openDocumentsModal('business', Number(btn.dataset.id), btn.dataset.name)
   ));
 }
 
@@ -4498,6 +4504,7 @@ function openListMyService(){
     return;
   }
   /* Availability is one status for the person: only asked for the first service. */
+  if(!document.getElementById('modal-list-service-modal').classList.contains('open') && !getDocPickerFiles('ls').length) renderDocPicker('ls');
   const availField = document.getElementById('ls-avail')?.closest('.form-group');
   if(availField) availField.hidden = myListings.length > 0;
   openModal('list-service-modal');
@@ -4538,6 +4545,7 @@ function myListingCardHTML(L){
   const id = Number(L.id);
   const editing = editingListingId === id;
   const hasPin = !!Number(L.map_lat);
+  const docs = Number(L.doc_count) || 0;
   const note = L.verification_status === 'rejected'
     ? 'The HOA did not approve this service, or it was disabled. Edit it and save to send it for review again.'
     : L.verification_status === 'pending'
@@ -4557,6 +4565,7 @@ function myListingCardHTML(L){
           <span><span class="my-listing-stars">★</span> ${rating ? `${rating.toFixed(1)}${ratingCount ? ` (${ratingCount})` : ''}` : 'No ratings yet'}</span>
           <span>${jobs} job${jobs === 1 ? '' : 's'} completed</span>
           <span class="my-listing-row-pin ${hasPin ? 'is-set' : 'is-missing'}">${icon('map-pin')} ${hasPin ? 'Location pinned' : 'No location pin – click Edit'}</span>
+          <button type="button" class="my-listing-row-docs" onclick="openMyListingDocuments(${id})">${icon('paperclip')} ${docs ? `${docs} document${docs === 1 ? '' : 's'}` : 'Add documents'}</button>
         </div>
         ${note ? `<div class="my-listing-row-note my-listing-row-note-${st.cls}">${escapeHTML(note)}</div>` : ''}
       </div>
@@ -4608,6 +4617,7 @@ function editMyListing(id){
   closeRoadPinPicker('svc');
   setRoadPinValue('svc', L.map_lat, L.map_lng);
   waitForRoadGraph().then(() => { if(editingListingId === Number(L.id)) setRoadPinValue('svc', L.map_lat, L.map_lng); });
+  updateMyListingDocsSummary(L);
 
   const notes = {
     pending:  'Saving keeps this service in line for HOA approval.',
@@ -4628,6 +4638,31 @@ function editMyListing(id){
   });
   form.scrollIntoView({behavior:'smooth', block:'start'});
   setTimeout(() => document.getElementById('svc-title').focus(), 300);
+}
+
+/* Supporting documents of the service being edited (js/documents.js). */
+function updateMyListingDocsSummary(L){
+  const el = document.getElementById('svc-docs-summary');
+  if(!el || !L) return;
+  const n = Number(L.doc_count) || 0;
+  el.textContent = n ? `${n} document${n === 1 ? '' : 's'} uploaded.` : 'No documents yet.';
+}
+
+function openMyListingDocuments(id = editingListingId){
+  const L = myListings.find(x => Number(x.id) === Number(id));
+  if(!L) return;
+  openDocumentsModal('service', L.id, L.title, async () => {
+    await refreshMyListingStatus();
+    const keep = editingListingId;
+    renderMyListing();
+    if(keep){
+      const card = document.querySelector(`.my-listing-card[data-listing-id="${keep}"]`);
+      const form = document.getElementById('my-listing-form');
+      if(card && form && !form.hidden) card.after(form);
+      document.querySelectorAll('.my-listing-edit-btn').forEach(btn => { btn.hidden = btn.closest('.my-listing-card')?.dataset.listingId === String(keep); });
+      updateMyListingDocsSummary(myListings.find(x => Number(x.id) === keep));
+    }
+  });
 }
 
 function cancelEditListing(){
@@ -4967,6 +5002,7 @@ async function submitBusiness(){
     return;
   }
   if(!requireRoadPin('biz')) return;
+  if(!requireDocPicker('biz')) return;
 
 
   try {
@@ -4988,6 +5024,8 @@ async function submitBusiness(){
       form.append('map_lat', bizPin.lat);
       form.append('map_lng', bizPin.lng);
     }
+    /* Business permit and other supporting documents (js/documents.js). */
+    getDocPickerFiles('biz').forEach(f => form.append('documents[]', f, f.name));
     const res = await fetch(
       'api/submit_business.php',
       {
@@ -5026,6 +5064,7 @@ async function submitBusiness(){
     document.getElementById('biz-permit-number').value = '';
     clearRoadPin('biz');
     closeRoadPinPicker('biz');
+    clearDocPicker('biz');
 
 
     showToast(
@@ -5125,6 +5164,18 @@ async function submitListService(){
       'modal-list-service-modal'
     );
 
+    /* Supporting documents are sent right after the listing is created. */
+    let docUploadProblem = '';
+    const lsFiles = getDocPickerFiles('ls');
+    if(lsFiles.length && data.service_id){
+      try {
+        await uploadListingDocuments('service', data.service_id, lsFiles);
+      } catch(err){
+        docUploadProblem = 'Your listing was submitted, but the documents were not uploaded: ' + err.message + ' You can add them in My Services.';
+      }
+    }
+    clearDocPicker('ls');
+
     document.getElementById('ls-title').value = '';
     document.getElementById('ls-desc').value = '';
     clearRoadPin('ls');
@@ -5135,6 +5186,7 @@ async function submitListService(){
     ).value = 'available';
 
     showToast(
+      docUploadProblem ||
       data.message ||
       'Service listing submitted for review.'
     );

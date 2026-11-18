@@ -53,6 +53,9 @@ if($open > 0){
   sgpsFail(400, 'This service still has ' . $open . ' open request' . ($open === 1 ? '' : 's') . '. Finish or cancel ' . ($open === 1 ? 'it' : 'them') . ' in Incoming Requests first.');
 }
 
+require_once __DIR__ . '/../config/documents.php';
+sgpsDeleteListingDocuments($conn, 'service', $serviceId);
+
 $stmt = $conn->prepare('DELETE FROM service_profiles WHERE id = ? AND user_id = ?');
 $stmt->bind_param('ii', $serviceId, $userId);
 $stmt->execute();

@@ -36,8 +36,12 @@ if($_SESSION['role'] !== 'admin'){
 }
 
 
+require_once __DIR__ . '/../config/documents.php';
+sgpsEnsureDocumentsTable($conn);
+
 $result = $conn->query("
   SELECT
+    (SELECT COUNT(*) FROM listing_documents d WHERE d.listing_type = 'service' AND d.listing_id = s.id) AS doc_count,
     s.id,
     s.user_id,
     s.title,

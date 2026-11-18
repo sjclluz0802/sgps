@@ -33,6 +33,8 @@ $_SESSION['role'] = $role;
 
 require_once __DIR__ . '/../config/schema.php';
 sgpsEnsureServiceIdColumn($conn);
+require_once __DIR__ . '/../config/documents.php';
+sgpsEnsureDocumentsTable($conn);
 
 /* All of this account's services (several are allowed), oldest first.
    Rating and jobs done count only the requests made for that service. */
@@ -61,7 +63,8 @@ $stmt = $conn->prepare("
       WHERE rq.service_id = s.id AND rq.status = 'done'
     ) AS rating_count,
     (SELECT COUNT(*) FROM service_requests rq WHERE rq.service_id = s.id AND rq.status = 'done') AS total_jobs,
-    (SELECT COUNT(*) FROM service_requests rq WHERE rq.service_id = s.id AND rq.status IN ('pending','confirmed')) AS open_requests
+    (SELECT COUNT(*) FROM service_requests rq WHERE rq.service_id = s.id AND rq.status IN ('pending','confirmed')) AS open_requests,
+    (SELECT COUNT(*) FROM listing_documents d WHERE d.listing_type = 'service' AND d.listing_id = s.id) AS doc_count
   FROM service_profiles s
   WHERE s.user_id = ?
   ORDER BY s.id ASC

@@ -39,9 +39,17 @@ $owner_user_id =
 
 
 /*
-  The form is sent as multipart/form-data so it can include an optional
-  permit photo. JSON is still accepted for older clients.
+  The form is sent as multipart/form-data so it can include the supporting
+  documents (business permit, at least one; config/documents.php).
 */
+require_once __DIR__ . '/../config/documents.php';
+
+/* A request larger than post_max_size arrives with no fields at all. */
+if(empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0){
+  http_response_code(400);
+  echo json_encode(['success' => false, 'error' => 'The files are too large. Each file can be up to 2 MB.']);
+  exit;
+}
 $isMultipart = stripos((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'multipart/form-data') !== false;
 
 if($isMultipart){
@@ -58,7 +66,7 @@ if(!is_array($data)){
   http_response_code(400);
   echo json_encode([
     'success' => false,
-    'error' => 'Invalid request data. If you attached a large photo, use one up to 5 MB.'
+    'error' => 'Invalid request data. If you attached large files, use files up to 2 MB each.'
   ]);
   exit;
 }
@@ -235,6 +243,28 @@ if($mapLat === null){
 }
 
 
+/* Supporting documents: at least one (the business permit), up to 3. */
+$documents = $isMultipart ? sgpsUploadedFiles($_FILES['documents'] ?? null) : [];
+if(!$documents){
+  http_response_code(400);
+  echo json_encode(['success' => false, 'error' => 'Please attach your business permit (photo or PDF).']);
+  exit;
+}
+if(count($documents) > SGPS_DOC_MAX_PER_LISTING){
+  http_response_code(400);
+  echo json_encode(['success' => false, 'error' => 'You can attach up to ' . SGPS_DOC_MAX_PER_LISTING . ' documents.']);
+  exit;
+}
+foreach($documents as $doc){
+  $checkDoc = sgpsCheckDocument($doc);
+  if(isset($checkDoc['error'])){
+    http_response_code(400);
+    echo json_encode(['success' => false, 'error' => $checkDoc['error']]);
+    exit;
+  }
+}
+
+
 /* Save business */
 
 $stmt = $conn->prepare("
@@ -298,6 +328,21 @@ $stmt->bind_param(
 if($stmt->execute()){
 
   $businessId = (int)$stmt->insert_id;
+
+  $savedDocs = sgpsSaveDocuments($conn, 'business', $businessId, $owner_user_id, $documents);
+  if(isset($savedDocs['error'])){
+    /* Don't keep a business listing without its permit. */
+    sgpsDeleteListingDocuments($conn, 'business', $businessId);
+    $del = $conn->prepare('DELETE FROM businesses WHERE id = ?');
+    $del->bind_param('i', $businessId);
+    $del->execute();
+    $del->close();
+    http_response_code(400);
+    echo json_encode(['success' => false, 'error' => $savedDocs['error']]);
+    $stmt->close();
+    $conn->close();
+    exit;
+  }
 
   notifySGPSAdmins(
     $conn,

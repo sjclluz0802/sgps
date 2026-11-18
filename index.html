@@ -10,7 +10,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" defer></script>
-<link rel="stylesheet" href="css/styles.css?v=20261118-monthly">
+<link rel="stylesheet" href="css/styles.css?v=20261118-docs">
 </head>
 <body>
 
@@ -835,6 +835,14 @@
             </div>
           </div>
         </div>
+                <div class="form-group">
+                  <label>SUPPORTING DOCUMENTS <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+                  <div class="doc-manage-row">
+                    <span id="svc-docs-summary" class="doc-manage-text">No documents yet.</span>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openMyListingDocuments()">Manage documents</button>
+                  </div>
+                  <div class="field-help">License, certificate, or photos of past work. Only the HOA admin sees these. Changes here are saved right away.</div>
+                </div>
                 <div class="form-group" id="svc-consent-wrap" hidden>
                   <label class="consent-check" for="svc-consent">
                     <input type="checkbox" id="svc-consent">
@@ -1641,6 +1649,25 @@
     <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-rate-modal')">Cancel</button><button class="btn btn-primary" id="rating-submit-btn" data-loading-text="⟳ Submitting..." onclick="submitRating(this)">Submit Review</button></div>
   </div>
 </div>
+<!-- Supporting documents (js/documents.js) -->
+<div class="modal-overlay" id="modal-docs-modal">
+  <div class="modal" style="width:520px">
+    <div class="modal-header"><span class="modal-title" id="docs-modal-title">Supporting Documents</span><button class="modal-close" onclick="closeModal('modal-docs-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="docs-modal-sub" id="docs-modal-sub"></div>
+      <div id="docs-modal-list" class="doc-list"></div>
+      <div id="docs-modal-add" class="docs-modal-add" hidden>
+        <label class="btn btn-outline btn-sm doc-add-btn">
+          + Add files
+          <input type="file" id="docs-modal-input" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" hidden>
+        </label>
+        <span class="field-help" id="docs-modal-help"></span>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('modal-docs-modal')">Close</button></div>
+  </div>
+</div>
+
 <!-- Request -->
 <div class="modal-overlay" id="modal-request-modal">
   <div class="modal">
@@ -1962,6 +1989,11 @@
             </div>
           </div>
         </div>
+        <div class="form-group full">
+          <label>SUPPORTING DOCUMENTS <span style="font-weight:400;color:var(--mid-gray)">(OPTIONAL)</span></label>
+          <div class="doc-picker" id="ls-docs" data-required="0"></div>
+          <div class="field-help">License, certificate, or photos of past work. JPG, PNG, WebP or PDF, up to 3 files. Only the HOA admin sees these.</div>
+        </div>
         <div class="form-group"><label>AVAILABILITY</label><select id="ls-avail"><option value="available">Available</option><option value="busy">Busy</option><option value="offline">Offline</option></select></div>
         <div class="form-group full">
           <label class="consent-check" for="ls-consent">
@@ -2082,8 +2114,13 @@
             id="biz-permit-expiry">
         </div>
         <div class="form-group full">
+          <label>BUSINESS PERMIT / SUPPORTING DOCUMENTS <span class="req-mark">(REQUIRED)</span></label>
+          <div class="doc-picker" id="biz-docs" data-required="1"></div>
+          <div class="field-help">Attach a photo or PDF of your business permit. You may add other proof, like a DTI or barangay certificate. JPG, PNG, WebP or PDF, up to 3 files.</div>
+        </div>
+        <div class="form-group full">
           <div class="field-help">
-            The permit number and expiry date are seen only by the HOA admin, who verifies the permit in person or with the city. They are not shown publicly.
+            The permit number, expiry date and documents are seen only by the HOA admin, who checks them before approving the listing. They are not shown publicly.
           </div>
           <label class="consent-check" for="biz-consent">
             <input type="checkbox" id="biz-consent">
@@ -2487,12 +2524,13 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/icons.js?v=20261105-actions"></script>
+<script src="js/icons.js?v=20261118-docs"></script>
 <script src="js/algorithms.js?v=20261022-icons"></script>
 <script src="js/map.js?v=20261117-schedule"></script>
 <script src="js/schedule.js?v=20261118-daysoff"></script>
-<script src="js/admin.js?v=20261118-monthly"></script>
-<script src="js/app.js?v=20261118-internal"></script>
+<script src="js/documents.js?v=20261118-docs"></script>
+<script src="js/admin.js?v=20261118-docs"></script>
+<script src="js/app.js?v=20261118-docs"></script>
 
 </body>
 </html>

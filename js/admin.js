@@ -1359,6 +1359,7 @@ async function renderAdminPending(){
                 ${escapeHTML(
                   svc.title
                 )}
+                <button type="button" class="admin-docs-link ${Number(svc.doc_count) ? '' : 'is-none'}" data-doc-type="service" data-doc-id="${Number(svc.id)}" data-doc-name="${escapeHTML(svc.full_name + ' – ' + svc.title)}">${icon('paperclip')} ${Number(svc.doc_count) ? `${Number(svc.doc_count)} document${Number(svc.doc_count) === 1 ? '' : 's'}` : 'No documents'}</button>
               </td>
 
               <td>

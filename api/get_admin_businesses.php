@@ -36,6 +36,9 @@ if($_SESSION['role'] !== 'admin'){
 }
 
 
+require_once __DIR__ . '/../config/documents.php';
+sgpsEnsureDocumentsTable($conn);
+
 $sql = "
   SELECT
     b.id,
@@ -53,6 +56,7 @@ $sql = "
     b.permit_number,
     b.permit_expiry,
     (b.permit_image IS NOT NULL AND b.permit_image <> '') AS has_permit_image,
+    (SELECT COUNT(*) FROM listing_documents d WHERE d.listing_type = 'business' AND d.listing_id = b.id) AS doc_count,
     b.disclosure_consent_at,
 
     u.full_name AS owner_name

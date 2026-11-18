@@ -33,6 +33,9 @@ $business = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 if(!$business) sgpsFail(404, 'Business not found, or it is not yours.');
 
+require_once __DIR__ . '/../config/documents.php';
+sgpsDeleteListingDocuments($conn, 'business', $businessId);
+
 $stmt = $conn->prepare('DELETE FROM businesses WHERE id = ?');
 $stmt->bind_param('i', $businessId);
 $stmt->execute();
