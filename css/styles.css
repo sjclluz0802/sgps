@@ -6642,3 +6642,29 @@ input.as-text:disabled {
 }
 .docs-modal-add[hidden] { display: none; }
 .doc-row a.btn { text-decoration: none; }
+
+/* My Services → In Demand (bar chart of unmet searches) */
+.demand-wrap { max-width: 900px; margin: 0 auto; }
+.demand-wrap > .panel { margin: 0; }
+.demand-intro { font-size: 12.5px; color: var(--mid-gray); margin: 0 0 12px; line-height: 1.5; }
+.demand-chart { padding: 16px 20px 6px; }
+.demand-row { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 96px; align-items: center; gap: 12px; margin-bottom: 14px; }
+.demand-label { font-weight: 600; font-size: 13.5px; color: var(--text); text-transform: capitalize; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demand-track { height: 20px; background: #f1f5f9; border-radius: 6px; overflow: hidden; }
+.demand-bar { height: 100%; background: #86b98a; border-radius: 6px; }
+.demand-row.is-top .demand-bar { background: var(--green-dark); }
+.demand-value { font-size: 12.5px; font-weight: 600; color: #334155; white-space: nowrap; }
+.demand-value small { display: block; font-size: 11px; font-weight: 400; color: #94a3b8; }
+.demand-empty { font-size: 13px; color: var(--mid-gray); padding: 8px 0 14px; line-height: 1.5; }
+.demand-foot { font-size: 11.5px; color: #94a3b8; padding: 10px 20px; border-top: 1px solid #f1f5f9; background: #fbfcfa; }
+@media (max-width: 600px) {
+  .demand-chart { padding: 14px 14px 4px; }
+  .demand-row { grid-template-columns: 105px 1fr 76px; gap: 8px; }
+  .demand-label { font-size: 12.5px; }
+  .demand-value small { display: none; }
+}
+@media (max-width: 900px) {
+  #ms-tabs { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  #ms-tabs .tab-btn { flex-shrink: 0; }
+}
+

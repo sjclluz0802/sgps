@@ -6063,6 +6063,38 @@ function switchMyServicesTab(tab){
   document.getElementById('ms-tab-btn-' + tab).classList.add('active');
   if(tab === 'requests') loadIncomingRequests();
   if(tab === 'schedule') loadMySchedule();
+  if(tab === 'demand') loadServiceDemand();
+}
+
+/* My Services → In Demand: a bar chart of services residents searched for
+   in the last 90 days but couldn't find (only search words, never who). */
+async function loadServiceDemand(){
+  const box = document.getElementById('demand-chart');
+  if(!box) return;
+  box.innerHTML = '<div class="sched-note">Loading…</div>';
+  try {
+    const res = await fetch('api/get_service_demand.php');
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.success) throw new Error(data.error || UI_MESSAGES.load);
+    const items = Array.isArray(data.searches) ? data.searches : [];
+    if(!items.length){
+      box.innerHTML = '<div class="demand-empty">No unmet searches right now. When residents search for a service that nobody offers yet, it will show here.</div>';
+      return;
+    }
+    const max = Math.max(...items.map(i => Number(i.times) || 0), 1);
+    box.innerHTML = items.map((item, i) => {
+      const times = Number(item.times) || 0;
+      const last = item.last_searched ? formatDate(item.last_searched, {month:'short', day:'numeric'}) : '';
+      return `
+        <div class="demand-row ${i === 0 ? 'is-top' : ''}" title="${escapeHTML(item.term)}: ${times} searches">
+          <span class="demand-label">${escapeHTML(item.term)}</span>
+          <div class="demand-track"><div class="demand-bar" style="width:${Math.max(6, Math.round(times / max * 100))}%"></div></div>
+          <span class="demand-value">${times} search${times === 1 ? '' : 'es'}${last ? `<small>last ${escapeHTML(last)}</small>` : ''}</span>
+        </div>`;
+    }).join('');
+  } catch(err){
+    box.innerHTML = `<div class="demand-empty">${escapeHTML(err.message || UI_MESSAGES.load)}</div>`;
+  }
 }
 
 function openRequestFor(user_id, provider_name, service_title, service_id = 0){

@@ -10,7 +10,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" defer></script>
-<link rel="stylesheet" href="css/styles.css?v=20261118-docs">
+<link rel="stylesheet" href="css/styles.css?v=20261119-demand">
 </head>
 <body>
 
@@ -743,6 +743,7 @@
           <button class="tab-btn active" id="ms-tab-btn-requests" onclick="switchMyServicesTab('requests')">Incoming Requests</button>
           <button class="tab-btn" id="ms-tab-btn-listing" onclick="switchMyServicesTab('listing')">My Services</button>
           <button class="tab-btn" id="ms-tab-btn-schedule" onclick="switchMyServicesTab('schedule')">My Schedule</button>
+          <button class="tab-btn" id="ms-tab-btn-demand" onclick="switchMyServicesTab('demand')">In Demand</button>
         </div>
 
         <!-- Incoming Requests Tab -->
@@ -768,6 +769,18 @@
                   <tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Loading...</td></tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- In Demand tab: what residents searched for but couldn't find (api/get_service_demand.php) -->
+        <div class="tab-content" id="ms-tab-demand">
+          <div class="demand-wrap">
+            <p class="demand-intro" id="demand-intro">Services residents searched for in the last 90 days but couldn’t find. Only the search words are counted — never who searched.</p>
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">What residents are looking for</span></div>
+              <div class="demand-chart" id="demand-chart"><div class="sched-note">Loading…</div></div>
+              <div class="demand-foot">Searches made at least 2 times with no provider found. A search disappears once someone offers that service.</div>
             </div>
           </div>
         </div>
@@ -2530,7 +2543,7 @@
 <script src="js/schedule.js?v=20261118-daysoff"></script>
 <script src="js/documents.js?v=20261118-docs"></script>
 <script src="js/admin.js?v=20261118-docs"></script>
-<script src="js/app.js?v=20261118-docs"></script>
+<script src="js/app.js?v=20261119-demand"></script>
 
 </body>
 </html>
