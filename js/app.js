@@ -2197,6 +2197,9 @@ function doLogout(){
     'Are you sure you want to sign out?',
     async () => {
 
+      /* Stop this account's push notifications on this device. */
+      await pushSignOut();
+
       try {
         await fetch(
           'api/logout.php',
@@ -2354,6 +2357,10 @@ updateClock();
   refreshMyListingStatus().then(() => {
     if(currentUser.dbRole === 'provider') loadIncomingRequests();
   });
+  /* Push notifications on this device, and a notification tapped while
+     SGPS was closed (js/push.js). */
+  initPushNotifications();
+  handlePushLaunch();
 }
 
 // ── DASHBOARD ────────────────────────────────────────────────────────────
@@ -5255,6 +5262,7 @@ async function acceptPrivacyConsent(button){
 
 async function doLogoutNow(){
   try {
+    await pushSignOut();
     await fetch('api/logout.php', { method: 'POST' });
   } catch(err){
     /* Reload below clears the screen either way. */

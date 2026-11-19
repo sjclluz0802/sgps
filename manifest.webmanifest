@@ -1,0 +1,15 @@
+{
+  "name": "SGPS – Savannah Green Plains Subdivision",
+  "short_name": "SGPS",
+  "description": "Services, map and community updates for Savannah Green Plains Subdivision.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f0",
+  "theme_color": "#14532d",
+  "icons": [
+    { "src": "css/images/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "css/images/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "css/images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

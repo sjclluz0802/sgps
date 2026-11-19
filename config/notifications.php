@@ -1,7 +1,8 @@
 <?php
 
 /*
-  Central helper for SGPS in-app notifications.
+  Central helper for SGPS in-app notifications. Each bell notification is
+  also sent as a push notification to the user's devices (config/push.php).
   Notification failures are intentionally non-fatal: the main action
   (request update, approval, message, etc.) should still succeed.
 */
@@ -63,7 +64,28 @@ function createSGPSNotification(
     );
 
     $ok = $stmt->execute();
+    $notificationId = (int)$stmt->insert_id;
     $stmt->close();
+
+    /* Also send it as a push notification to the user's devices
+       (config/push.php). Never affects the bell notification. */
+    if($ok){
+      try {
+        require_once __DIR__ . '/push.php';
+        if(sgpsPushConfig($conn) && sgpsShouldPush($type, $title)){
+          $body = function_exists('mb_strimwidth') ? mb_strimwidth($message, 0, 180, '…') : substr($message, 0, 180);
+          sgpsQueuePush($conn, $userId, [
+            'title' => $title,
+            'body' => $body,
+            'url' => './#n=' . $notificationId . ($targetPage ? '&p=' . rawurlencode($targetPage) : ''),
+            'tag' => 'sgps-' . $type . '-' . ($relatedId ?? $notificationId),
+            'urgency' => in_array($type, ['request', 'notice', 'account'], true) ? 'high' : 'normal'
+          ]);
+        }
+      } catch(Throwable $e){
+        error_log('SGPS push queue error: ' . $e->getMessage());
+      }
+    }
 
     return $ok;
   } catch(Throwable $e){

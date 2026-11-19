@@ -5,12 +5,16 @@
 <meta name="referrer" content="no-referrer-when-downgrade">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SGPS — Savannah Green Plains Subdivision System</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14532d">
+<link rel="apple-touch-icon" href="css/images/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="SGPS">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" defer></script>
-<link rel="stylesheet" href="css/styles.css?v=20261119-demand">
+<link rel="stylesheet" href="css/styles.css?v=20261120-push">
 </head>
 <body>
 
@@ -216,6 +220,16 @@
     <main class="main">
 
       <!-- DASHBOARD -->
+      <!-- Push notifications offer after sign-in (js/push.js) -->
+      <div class="push-banner" id="push-banner" hidden>
+        <span class="push-banner-icon"><i data-icon="bell"></i></span>
+        <span class="push-banner-text" id="push-banner-text">Get a pop-up for new requests, messages and approvals, even when SGPS is closed.</span>
+        <div class="push-banner-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="push-banner-on" data-loading-text="⟳ Turning on..." onclick="enablePushNotifications(this)">Turn on</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="hidePushBanner(true)">Not now</button>
+        </div>
+      </div>
+
       <div class="page active" id="page-dashboard">
         <div style="background:linear-gradient(135deg, var(--green-dark) 0%, var(--green-mid) 100%);
             border-radius:var(--radius-lg);padding:24px 28px;margin-bottom:24px;
@@ -1039,6 +1053,18 @@
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- Push notifications on this device (js/push.js) -->
+          <div class="panel push-panel" id="push-panel">
+            <div class="panel-body push-panel-body">
+              <span class="push-panel-icon"><i data-icon="bell"></i></span>
+              <div class="push-panel-text">
+                <strong>Push notifications on this device</strong>
+                <span id="push-status">Checking this device…</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="push-toggle-btn" hidden>Turn on</button>
             </div>
           </div>
 
@@ -2542,8 +2568,9 @@
 <script src="js/map.js?v=20261117-schedule"></script>
 <script src="js/schedule.js?v=20261118-daysoff"></script>
 <script src="js/documents.js?v=20261118-docs"></script>
+<script src="js/push.js?v=20261120-push"></script>
 <script src="js/admin.js?v=20261118-docs"></script>
-<script src="js/app.js?v=20261119-demand"></script>
+<script src="js/app.js?v=20261120-push"></script>
 
 </body>
 </html>
